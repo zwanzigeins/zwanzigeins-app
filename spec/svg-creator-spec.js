@@ -66,4 +66,5 @@ let svgCreator = new SvgCreator(gameScores);
 
 
 let statisticsSvg = svgCreator.createStatisticsSvg();
+fs.mkdirSync('local', { recursive: true });
 fs.writeFileSync('local/diagram.svg', statisticsSvg);

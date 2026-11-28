@@ -6,22 +6,22 @@ export default class SvgCreator {
 		
 		this.gameScores = gameScores;
 		
-        this.xStepWidth = 20;
+        this.xStepWidth = 28;
         
         this.chartWidth = gameScores.length * this.xStepWidth;
         
-        if(this.chartWidth < 400){
-			this.chartWidth = 400;
+        if(this.chartWidth < 340){
+			this.chartWidth = 340;
 		}
 		
-		this.chartHeight = 400;
+		this.chartHeight = 260;
         
-        this.yStepsCount = 10;               
+        this.yStepsCount = 5;               
         this.yStepHeight = this.chartHeight / this.yStepsCount;  
         
-        this.chartMarginTop = 10;
+        this.chartMarginTop = 12;
         this.chartMarginBottom = 150;
-        this.chartMarginLeft = 25;
+        this.chartMarginLeft = 40;
         
         this.svgHeight = this.chartHeight + this.chartMarginTop + this.chartMarginBottom;
         
@@ -35,6 +35,12 @@ export default class SvgCreator {
 		let minMax = this.findMinMaxElapsedTimes();
 		let minSeconds = minMax.minSeconds;
 		let maxSeconds = minMax.maxSeconds;
+
+		// give a single game or equal times a visible scale around the value
+		if(maxSeconds == minSeconds) {
+			minSeconds = Math.max(0, minSeconds - 5);
+			maxSeconds = minSeconds + 10;
+		}
 
         let svg = "";
 
@@ -63,10 +69,10 @@ export default class SvgCreator {
 		let style =`
            	<style>
                 .steps {
-                	font: bold 10px sans-serif;
+                	font: 600 10px sans-serif;
                 }
                 .timeStamp {
-                	font: bold 10px sans-serif;
+                	font: 600 10px sans-serif;
                 }
                 text {
 					white-space: pre;
@@ -122,11 +128,11 @@ export default class SvgCreator {
 			yStepLabel = Math.round(yStepLabel * 10) / 10;
 
             diagramScala += 
-                "<path d='M" + (this.chartMarginLeft + 2) + " " + curY + " " +
+                "<path class='gridLine' d='M" + (this.chartMarginLeft + 2) + " " + curY + " " +
                 	"l" + this.chartWidth + " " + 0 + "' stroke='grey' stroke-width='0.5px' stroke-dasharray='5,5' fill='none'/>" +
                 "<text class='steps' text-anchor='end' alignment-baseline='central' x='" + (this.chartMarginLeft - 5) + "' " + 
                 	"y='" + curY + "'>" +
-                	yStepLabel +
+                	yStepLabel + " s" +
                 "</text>";
         }
         
@@ -134,7 +140,7 @@ export default class SvgCreator {
         diagramScala += 
 	        "<text class='steps' text-anchor='end' alignment-baseline='central' x='" + (this.chartMarginLeft - 5) + "' " +
             	"y='" + curY + "'>" +
-            	minSeconds +
+            	minSeconds + " s" +
             "</text>";
 
         return diagramScala;
@@ -160,16 +166,17 @@ export default class SvgCreator {
 			
             let pointX = this.chartMarginLeft + this.xStepWidth * (i + 1);
 			
-            let pointY = this.chartMarginTop + this.chartHeight - (this.chartHeight * ((elapsedSeconds - minSeconds) / variance));
+            // with a single game or equal times there is no variance, draw the points in the middle
+			let relativeHeight = variance > 0 ? (elapsedSeconds - minSeconds) / variance : 0.5;
+            let pointY = this.chartMarginTop + this.chartHeight - (this.chartHeight * relativeHeight);
 
-			console.log('elapsedSeconds: ' + elapsedSeconds + ', pointY: ' + pointY);
             
             points.push({x: pointX, y: pointY});
 
             if(previousPointX != 0) {
 
                 svgDataPoints +=
-                "<path d='M" + previousPointX + " " + previousPointY + " " +
+                "<path class='dataLine' d='M" + previousPointX + " " + previousPointY + " " +
                 "L" + pointX + " " + pointY + "' " + 
                 "stroke='" + this.lineColor + "' stroke-linecap='square' stroke-width='2px' fill='none'/>";
             }
@@ -187,7 +194,7 @@ export default class SvgCreator {
         
         // draw circles later so they cover the paths
         for(let point of points) {			
-			svgDataPoints += "<circle cx='" + point.x + "' cy='" + point.y + "' r='2px'></circle>";
+			svgDataPoints += "<circle class='dataPoint' cx='" + point.x + "' cy='" + point.y + "' r='3.5'></circle>";
 		}
         
 

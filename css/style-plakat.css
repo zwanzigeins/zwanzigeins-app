@@ -1,0 +1,494 @@
+/*
+ * Style "Plakat"
+ * ==============
+ * A Swiss poster instead of an exercise book: white paper, black ink, flat
+ * green fields, hard edges and offset shadows instead of soft depth. Headings
+ * and numbers are set in condensed Archivo, the keypad is one ruled block like
+ * a calculator.
+ * Active with <html data-style="plakat">, on top of framework.css.
+ */
+
+@font-face {
+	font-family: 'Archivo';
+	font-style: normal;
+	font-weight: 100 900;
+	font-stretch: 62% 125%;
+	font-display: swap;
+	src: url(../fonts/archivo-latin.woff2) format('woff2');
+}
+
+html[data-style='plakat'] {
+	--font-display: 'Archivo', 'Arial Narrow', system-ui, sans-serif;
+	--font-body: 'Archivo', system-ui, sans-serif;
+
+	--paper: #FFFFFF;
+	--sheet: #FFFFFF;
+	--sheet-2: #EDEDEA;
+	--grid: transparent;
+	--grid-soft: transparent;
+	--line: #111111;
+	--line-strong: #111111;
+	--ink: #111111;
+	--ink-2: #3A3A3A;
+	--ink-3: #6B6B6B;
+
+	--brand: #16A35C;
+	--brand-ink: #0B7D44;
+	--on-brand: #FFFFFF;
+
+	--radius-l: 0;
+	--radius-m: 0;
+	--radius-s: 0;
+
+	--rule: 2.5px;
+	--offset: 5px;
+
+	--shadow-card: var(--offset) var(--offset) 0 var(--ink);
+	--shadow-key: none;
+	--shadow-float: 10px 10px 0 var(--ink);
+}
+
+html.dark-theme[data-style='plakat'] {
+	--paper: #0F0F0F;
+	--sheet: #0F0F0F;
+	--sheet-2: #222222;
+	--line: #F2F2EE;
+	--line-strong: #F2F2EE;
+	--ink: #F2F2EE;
+	--ink-2: #C9C9C4;
+	--ink-3: #8E8E89;
+
+	--brand: #2FD07A;
+	--brand-ink: #4BE08F;
+	--on-brand: #04140B;
+}
+
+/***** type *****/
+
+html[data-style='plakat'] h1,
+html[data-style='plakat'] h2,
+html[data-style='plakat'] h3,
+html[data-style='plakat'] .cardText b,
+html[data-style='plakat'] .levelName {
+	font-stretch: 72%;
+	font-weight: 800;
+	letter-spacing: -0.01em;
+	text-transform: uppercase;
+}
+
+html[data-style='plakat'] .page > header h1 {
+	font-size: 26px;
+}
+
+html[data-style='plakat'] .eyebrow {
+	font-stretch: 100%;
+	color: var(--ink);
+	letter-spacing: 0.14em;
+	padding-bottom: 6px;
+	border-bottom: var(--rule) solid var(--ink);
+}
+
+/***** shell *****/
+
+@media (min-width: 720px) and (min-height: 640px) {
+
+	html[data-style='plakat'] body {
+		background: var(--sheet-2);
+	}
+
+	html[data-style='plakat'] .pages {
+		border-radius: 0;
+		box-shadow: 0 0 0 var(--rule) var(--ink), 14px 14px 0 var(--ink);
+	}
+}
+
+/***** surfaces: ruled boxes with an offset shadow *****/
+
+html[data-style='plakat'] .card,
+html[data-style='plakat'] .list,
+html[data-style='plakat'] .gameCard,
+html[data-style='plakat'] .level,
+html[data-style='plakat'] .operations > a,
+html[data-style='plakat'] .splitButton,
+html[data-style='plakat'] .statTiles > div,
+html[data-style='plakat'] .chartCard {
+	border-radius: 0;
+	box-shadow: var(--offset) var(--offset) 0 var(--ink);
+	outline: var(--rule) solid var(--ink);
+	outline-offset: calc(var(--rule) * -1);
+}
+
+html[data-style='plakat'] .gameCard,
+html[data-style='plakat'] .level,
+html[data-style='plakat'] .operations > a {
+	transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+
+html[data-style='plakat'] .gameCard:active,
+html[data-style='plakat'] .level:active,
+html[data-style='plakat'] .operations > a:active {
+	transform: translate(var(--offset), var(--offset));
+	box-shadow: 0 0 0 var(--ink);
+}
+
+@media (hover: hover) {
+	html[data-style='plakat'] .gameCard:hover,
+	html[data-style='plakat'] .level:hover,
+	html[data-style='plakat'] .operations > a:hover {
+		transform: translate(-2px, -2px);
+		box-shadow: calc(var(--offset) + 2px) calc(var(--offset) + 2px) 0 var(--ink);
+	}
+}
+
+html[data-style='plakat'] .gameCards,
+html[data-style='plakat'] .levels,
+html[data-style='plakat'] .operations {
+	gap: 16px;
+}
+
+html[data-style='plakat'] .list > a + a::before,
+html[data-style='plakat'] .list > button + button::before {
+	left: 0;
+	height: 1.5px;
+	background: var(--ink);
+}
+
+/* the game's tone fills the whole tile */
+html[data-style='plakat'] .tile {
+	border-radius: 0;
+	color: var(--on-tone);
+	background: var(--tone);
+}
+
+html[data-style='plakat'] .cardText b {
+	font-size: 23px;
+}
+
+html[data-style='plakat'] .levelName {
+	font-size: 26px;
+}
+
+html[data-style='plakat'] .pips > i {
+	border-radius: 0;
+}
+
+html[data-style='plakat'] .operations .op {
+	font-stretch: 75%;
+	font-weight: 800;
+	font-size: 54px;
+}
+
+html[data-style='plakat'] .opHero {
+	border-radius: 0;
+	box-shadow: var(--offset) var(--offset) 0 var(--ink);
+}
+
+/***** hero: a green poster field *****/
+
+html[data-style='plakat'] .brandMark {
+	border-radius: 0;
+	box-shadow: none;
+}
+
+html[data-style='plakat'] .brandWord {
+	font-stretch: 72%;
+	font-weight: 800;
+	font-size: 30px;
+	text-transform: uppercase;
+	letter-spacing: 0;
+}
+
+html[data-style='plakat'] .heroNumber {
+	border-radius: 0;
+	padding: 22px 22px 20px;
+	background: var(--brand);
+	background-image: none;
+	color: var(--on-brand);
+	box-shadow: var(--offset) var(--offset) 0 var(--ink);
+	outline: var(--rule) solid var(--ink);
+	outline-offset: calc(var(--rule) * -1);
+}
+
+html[data-style='plakat'] .heroDigits {
+	font-stretch: 62%;
+	font-weight: 900;
+	font-size: clamp(150px, 48vw, 210px);
+	line-height: 0.8;
+	letter-spacing: -0.02em;
+	color: var(--on-brand);
+}
+
+html[data-style='plakat'] .heroDigits::before,
+html[data-style='plakat'] .heroDigits::after {
+	background: var(--on-brand);
+}
+
+html[data-style='plakat'] .heroDigits::after {
+	border-radius: 0;
+	height: 9px;
+}
+
+html[data-style='plakat'] .heroSpoken {
+	font-stretch: 75%;
+	font-weight: 800;
+	font-size: 34px;
+	text-transform: uppercase;
+	color: var(--on-brand);
+}
+
+html[data-style='plakat'] .heroTwisted {
+	color: color-mix(in srgb, var(--on-brand) 78%, transparent);
+}
+
+html[data-style='plakat'] .heroTwisted s {
+	color: inherit;
+	text-decoration-color: currentColor;
+}
+
+html[data-style='plakat'] .heroSpeaker {
+	border-radius: 0;
+	color: var(--brand);
+	background: var(--on-brand);
+}
+
+/***** buttons *****/
+
+html[data-style='plakat'] .primary,
+html[data-style='plakat'] .danger,
+html[data-style='plakat'] .secondary,
+html[data-style='plakat'] .mailCta,
+html[data-style='plakat'] .resultsActions > button {
+	border-radius: 0;
+	text-transform: uppercase;
+	font-stretch: 80%;
+	font-weight: 800;
+	letter-spacing: 0.02em;
+	box-shadow: var(--offset) var(--offset) 0 var(--ink);
+	outline: var(--rule) solid var(--ink);
+	outline-offset: calc(var(--rule) * -1);
+	transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+
+html[data-style='plakat'] .primary:active,
+html[data-style='plakat'] .danger:active,
+html[data-style='plakat'] .secondary:active,
+html[data-style='plakat'] .mailCta:active,
+html[data-style='plakat'] .resultsActions > button:active {
+	transform: translate(var(--offset), var(--offset));
+	box-shadow: 0 0 0 var(--ink);
+}
+
+html[data-style='plakat'] .resultsActions > button:not(.primary):not(.danger),
+html[data-style='plakat'] .secondary,
+html[data-style='plakat'] .mailCta {
+	background: var(--sheet);
+}
+
+html[data-style='plakat'] .createLevel {
+	border-radius: 0;
+	border: var(--rule) dashed var(--ink);
+	color: var(--ink);
+	text-transform: uppercase;
+	font-weight: 700;
+}
+
+html[data-style='plakat'] .page > header button {
+	border-radius: 0;
+}
+
+/***** controls *****/
+
+html[data-style='plakat'] .segmented {
+	border-radius: 0;
+	padding: 0;
+	gap: 0;
+	background: var(--sheet);
+	outline: var(--rule) solid var(--ink);
+	outline-offset: calc(var(--rule) * -1);
+}
+
+html[data-style='plakat'] .segmented label {
+	border-radius: 0;
+	font-weight: 700;
+}
+
+html[data-style='plakat'] .segmented > .field + .field label {
+	box-shadow: inset var(--rule) 0 0 var(--ink);
+}
+
+html[data-style='plakat'] .segmented input:checked + label,
+html.dark-theme[data-style='plakat'] .segmented input:checked + label {
+	background: var(--ink);
+	color: var(--paper);
+	box-shadow: none;
+}
+
+html[data-style='plakat'] .chips label {
+	border-radius: 0;
+	box-shadow: inset 0 0 0 var(--rule) var(--ink);
+	font-weight: 700;
+}
+
+html[data-style='plakat'] .chips input:checked + label {
+	background: var(--tone);
+	color: var(--on-tone);
+	box-shadow: inset 0 0 0 var(--rule) var(--ink);
+}
+
+html[data-style='plakat'] .switchRow .control {
+	border-radius: 0;
+	background: var(--sheet);
+	box-shadow: inset 0 0 0 var(--rule) var(--ink);
+}
+
+html[data-style='plakat'] .switchRow .control::after {
+	border-radius: 0;
+	background: var(--ink);
+	box-shadow: none;
+}
+
+html[data-style='plakat'] .switchRow input:checked + label .control {
+	background: var(--brand);
+}
+
+html[data-style='plakat'] input[type='number'] {
+	border-radius: 0;
+	border: var(--rule) solid var(--ink);
+	background: var(--sheet);
+}
+
+html[data-style='plakat'] .formError {
+	border-radius: 0;
+}
+
+/***** game *****/
+
+html[data-style='plakat'] .progress {
+	height: 14px;
+	border-radius: 0;
+	background: var(--sheet);
+	outline: var(--rule) solid var(--ink);
+	outline-offset: calc(var(--rule) * -1);
+}
+
+html[data-style='plakat'] .progress > i {
+	border-radius: 0;
+}
+
+html[data-style='plakat'] .counter {
+	font-stretch: 75%;
+	font-weight: 800;
+	font-size: 20px;
+	color: var(--ink);
+}
+
+html[data-style='plakat'] .board {
+	border-radius: 0;
+	background: var(--sheet);
+	background-image: none;
+	box-shadow: none;
+	border-top: var(--rule) solid var(--ink);
+	border-bottom: var(--rule) solid var(--ink);
+	margin: 12px 0 0;
+}
+
+html[data-style='plakat'] .numberGame .task {
+	font-stretch: 68%;
+	font-weight: 850;
+	font-size: clamp(64px, 21vw, 92px);
+	letter-spacing: -0.01em;
+}
+
+/* the answer is written on underlined slots, not in boxes */
+html[data-style='plakat'] .answer {
+	gap: 10px;
+	font-stretch: 68%;
+	font-weight: 850;
+	font-size: clamp(52px, 16vw, 72px);
+}
+
+html[data-style='plakat'] .answer .digit {
+	width: 0.7em;
+	height: 1.15em;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: inset 0 -6px 0 var(--ink);
+}
+
+html[data-style='plakat'] .answer.error .digit {
+	background: transparent;
+	color: var(--red);
+	box-shadow: inset 0 -6px 0 var(--red);
+}
+
+html[data-style='plakat'] .answer.correct .digit {
+	background: var(--brand);
+	color: var(--on-brand);
+	box-shadow: inset 0 -6px 0 var(--ink);
+}
+
+html[data-style='plakat'] .answer:empty::before {
+	width: 0.6em;
+	height: 6px;
+	border-radius: 0;
+	align-self: flex-end;
+	margin-bottom: 0.08em;
+	background: var(--ink);
+}
+
+html[data-style='plakat'] .playAgainBtn,
+html[data-style='plakat'] .microphone {
+	border-radius: 0;
+	color: var(--on-tone);
+	background: var(--tone);
+	box-shadow: var(--offset) var(--offset) 0 var(--ink);
+	outline: var(--rule) solid var(--ink);
+	outline-offset: calc(var(--rule) * -1);
+}
+
+/* one ruled block, like a desk calculator: the gaps are the rules */
+html[data-style='plakat'] .keypad {
+	gap: var(--rule);
+	padding: 0 0 env(safe-area-inset-bottom);
+	background: var(--ink);
+}
+
+html[data-style='plakat'] .keypad > button {
+	height: clamp(62px, 9.6vh, 84px);
+	border-radius: 0;
+	box-shadow: none;
+	background: var(--sheet);
+	font-stretch: 75%;
+	font-weight: 800;
+	font-size: 38px;
+	transition: background-color 0.08s, color 0.08s;
+}
+
+html[data-style='plakat'] .keypad > button.touching {
+	transform: none;
+	background: var(--brand);
+	color: var(--on-brand);
+	box-shadow: none;
+}
+
+html[data-style='plakat'] .keypad > .clearBtn {
+	background: var(--sheet-2);
+	color: var(--ink);
+	font-size: 28px;
+}
+
+/***** results, dialogs, toast *****/
+
+html[data-style='plakat'] dialog.sheet {
+	border-radius: 0;
+	box-shadow: 0 0 0 var(--rule) var(--ink), var(--shadow-float);
+}
+
+html[data-style='plakat'] .resultsBadge,
+html[data-style='plakat'] #toast {
+	border-radius: 0;
+}
+
+html[data-style='plakat'] #resultsTitle {
+	font-size: 36px;
+}

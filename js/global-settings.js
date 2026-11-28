@@ -1,5 +1,7 @@
 import Options from './options.js';
 import Pages from './pages.js';
+import Ui from './ui.js';
+import VoiceCache from './voice-cache.js';
 
 export default class GlobalSettings extends Options {
 
@@ -9,6 +11,8 @@ export default class GlobalSettings extends Options {
 			speechRate: '1',
 			twistedSpeechMode: 'zehneins',
 			theme: 'device',
+			// 'heft' (squared exercise book), 'plakat' (poster) or 'knete' (soft clay)
+			look: 'heft',
 			profileEnabled: false,
 			profileName: '',
 			quickAccessZehneinsEnabled: true,
@@ -16,10 +20,12 @@ export default class GlobalSettings extends Options {
 			quickAccessTraditionellVerdrehtEnabled: true,
 			quickAccessZehneinsEndnullEnabled: false,
 			quickAccessZwanzigeinsEndnullEnabled: false,
-			experimentModeEnabled: false
+			// 'recorded': the recorded voice in voice/, 'device': the device's speech synthesis
+			voice: 'recorded'
 		});
 
 		this.applyTheme();
+		this.applyLook();
 
 		let settingsPageElem = document.getElementById('settings');
 		if (settingsPageElem) {
@@ -31,6 +37,13 @@ export default class GlobalSettings extends Options {
 				radioElem.addEventListener('change', () => {
 
 					this.applyTheme();
+				});
+			}
+
+			for (let radioElem of settingsPageElem.querySelectorAll('input[name="look"]')) {
+				radioElem.addEventListener('change', () => {
+
+					this.applyLook();
 				});
 			}
 
@@ -59,29 +72,17 @@ export default class GlobalSettings extends Options {
 			this.quickAccessCheckboxZehneinsEndnull = this.speechModeQuickAccessElem.querySelector('[value="zehneinsEndnull"]');
 			this.quickAccessCheckboxZwanzigeinsEndnull = this.speechModeQuickAccessElem.querySelector('[value="zwanzigeinsEndnull"]');
 
-			this.experimentModeEnabledCheckbox = settingsPageElem.querySelector('#experimentModeEnabled');
-
-			this.experimentModeEnabledCheckbox.addEventListener('input', () => {
-
-				if (this.experimentModeEnabledCheckbox.checked) {
-
-					this.downloadAudioFiles(() => {
-
-						setTimeout(() => {
-
-							this.updateDownloadedIndication();
-						}, 1000);
-					});
-				}
-			});
-
 			Pages.INSTANCE.addBeforeOpenedHandler(id => {
 
 				if (id == 'settings') {
 
-					if (this.experimentModeEnabled) {
-						this.updateDownloadedIndication();
+					// the speech mode may have been changed in a game menu meanwhile
+					let speechModeRadio = settingsPageElem.querySelector('input[name="twistedSpeechMode"][value="' + this.twistedSpeechMode + '"]');
+					if (speechModeRadio) {
+						speechModeRadio.checked = true;
 					}
+
+					this.updateDownloadedIndication();
 				}
 			});
 		}
@@ -111,6 +112,32 @@ export default class GlobalSettings extends Options {
 		else {
 			this.useDeviceTheme();
 		}
+
+		this.updateThemeColorMeta();
+	}
+
+	applyLook() {
+
+		if (this.look == 'plakat' || this.look == 'knete') {
+			document.documentElement.dataset.style = this.look;
+		}
+		else {
+			delete document.documentElement.dataset.style;
+		}
+
+		this.updateThemeColorMeta();
+	}
+
+	/**
+	 * Keeps the browser-chrome (address bar, status bar) in the page's background color.
+	 */
+	updateThemeColorMeta() {
+
+		let meta = document.querySelector('meta[name="theme-color"]');
+		if (meta) {
+			let paper = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
+			meta.content = paper || (this.isDarkThemeActive() ? '#0C1222' : '#F3F6FB');
+		}
 	}
 
 	useDeviceTheme() {
@@ -129,39 +156,55 @@ export default class GlobalSettings extends Options {
 		return document.documentElement.classList.contains('dark-theme');
 	}
 
+	/**
+	 * Stored with every game score and exported as "Experiment-Modus":
+	 * true if the numbers were played from recordings instead of the device voice.
+	 */
 	isExperimentModeEnabled() {
 
-		return this.experimentModeEnabled;
+		return this.voice == 'recorded';
 	}
 
 	processDataClearRequest() {
 
-		let confirmed = confirm('Wollen Sie wirklich alle gespeicherten Daten löschen?');
+		Ui.confirm({
+			title: 'Alle Daten löschen?',
+			message: 'Einstellungen, eigene Level und Statistiken werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.',
+			confirmLabel: 'Alles löschen',
+			danger: true
+		})
+			.then(confirmed => {
 
-		if (confirmed) {
+				if (confirmed) {
+					this.clearAllData();
+				}
+			});
+	}
 
-			localStorage.clear();
+	clearAllData() {
 
-			window.caches.delete('v1')
-				.then(() => {
+		localStorage.clear();
 
-					return navigator.serviceWorker.getRegistrations();
-				})
-				.then(registrations => {
-
-					for (let registration of registrations) {
-						registration.unregister();
-					}
-				})
-				.then(() => {
-					location.reload();
-				})
-				;
-
-			if (!navigator.serviceWorker) {
-				location.reload();
-			}
+		if (!navigator.serviceWorker || !window.caches) {
+			location.reload();
+			return;
 		}
+
+		window.caches.delete('v1')
+			.then(() => {
+
+				return navigator.serviceWorker.getRegistrations();
+			})
+			.then(registrations => {
+
+				for (let registration of registrations) {
+					registration.unregister();
+				}
+			})
+			.then(() => {
+				location.reload();
+			})
+			;
 	}
 
 	getProfileName() {
@@ -208,175 +251,47 @@ export default class GlobalSettings extends Options {
 		}
 	}
 
+	/**
+	 * Settings change: keep the recordings of the selected speech mode on the device.
+	 */
+	saveOptions() {
+
+		super.saveOptions();
+		this.preloadVoice();
+	}
+
+	preloadVoice() {
+
+		if (this.voice == 'recorded') {
+			VoiceCache.preloadSpeechMode(this.twistedSpeechMode);
+		}
+	}
+
 	updateDownloadedIndication() {
 
-		this.areAudioFilesDownloaded(downloaded => {
+		let infoElem = this.pageElem.querySelector('.audioFilesDownloadedInfo');
 
-			let msg;
+		if (this.voice != 'recorded' || !VoiceCache.isAvailable()) {
+			infoElem.textContent = '';
+			return;
+		}
 
-			let audioFilesDownloadedInfoElem = this.pageElem.querySelector('.audioFilesDownloadedInfo');
+		VoiceCache.countCached(this.twistedSpeechMode).then(({ cached, total }) => {
+
+			let downloaded = cached == total;
+
+			infoElem.classList.toggle('downloaded', downloaded);
 
 			if (downloaded) {
-
-				audioFilesDownloadedInfoElem.classList.add('downloaded');
-				msg = 'Audio-Dateien vollständig heruntergeladen.';
+				infoElem.textContent = 'Die Aufnahmen für diese Sprechweise sind gespeichert und funktionieren auch offline.';
+			}
+			else if (VoiceCache.isDataSaverEnabled()) {
+				infoElem.textContent = 'Datensparmodus: Aufnahmen werden erst beim Abspielen geladen.';
 			}
 			else {
-
-				audioFilesDownloadedInfoElem.classList.remove('downloaded');
-				msg = 'Audio-Dateien nicht heruntergeladen.';
+				infoElem.textContent = 'Aufnahmen werden für die Offline-Nutzung gespeichert: ' + cached + ' von ' + total + '.';
 			}
-
-			audioFilesDownloadedInfoElem.textContent = msg;
 		});
-	}
-
-	areAudioFilesDownloaded(yesNoHandler) {
-
-		let expectedAudioFiles = [];
-
-		let audioFileUri;
-
-		for (let number = 1; number <= 100; number++) {
-
-			this.getAudioFileUri(number, true);
-			expectedAudioFiles.push(audioFileUri);
-
-			audioFileUri = this.getAudioFileUri(number, false);
-			expectedAudioFiles.push(audioFileUri);
-		}
-
-		let foundAudioFiles = 0;
-
-		caches.open('v1')
-			.then(cache => {
-
-				return cache.keys();
-			})
-			.then(requests => {
-
-				for (let request of requests) {
-
-					let url = new URL(request.url);
-
-					if (url.pathname.endsWith('.mp3')) {
-						foundAudioFiles++;
-					}
-				}
-
-				if (foundAudioFiles >= 200) {
-					yesNoHandler(true);
-				}
-				else {
-					yesNoHandler(false);
-				}
-			})
-			;
-	}
-
-	downloadAudioFiles(finishedHandler) {
-
-		let number = 1;
-		let traditionellVerdrehtEnabled = true;
-
-		this.updateDownloadProgressMsg(number);
-
-		let downloadFinishedHandler = () => {
-
-			number++;
-
-			if (number <= 100) {
-				this.downloadAudioFileToCache(number, traditionellVerdrehtEnabled, downloadFinishedHandler);
-
-				let progressNumber = number;
-
-				if (!traditionellVerdrehtEnabled) {
-					progressNumber = number + 100;
-				}
-
-				this.updateDownloadProgressMsg(progressNumber);
-			}
-			else {
-
-				if (traditionellVerdrehtEnabled) {
-
-					traditionellVerdrehtEnabled = false;
-					number = 1;
-					this.downloadAudioFileToCache(number, traditionellVerdrehtEnabled, downloadFinishedHandler);
-				}
-				else {
-					this.updateDownloadProgressMsg(-1);
-					finishedHandler();
-				}
-			}
-		}
-
-		this.downloadAudioFileToCache(number, traditionellVerdrehtEnabled, downloadFinishedHandler);
-	}
-
-	updateDownloadProgressMsg(currentDownloadCount) {
-
-		let downloadProgressElem = this.pageElem.querySelector('.downloadProgress');
-
-		if (currentDownloadCount == -1) {
-			downloadProgressElem.textContent = '';
-		}
-		else {
-
-			let msg = 'Lade Datei ' + currentDownloadCount + '/200';
-			downloadProgressElem.textContent = msg;
-		}
-	}
-
-	downloadAudioFileToCache(number, traditionellVerdrehtEnabled, finishedHandler) {
-
-		let mp3uri = this.getAudioFileUri(number, traditionellVerdrehtEnabled);
-
-		let fetchResponse;
-
-		fetch(mp3uri)
-			.then(response => {
-
-				fetchResponse = response;
-				return caches.open('v1');
-			})
-			.then(cache => {
-
-				cache.put(mp3uri, fetchResponse);
-				finishedHandler();
-			})
-			.catch(() => {
-				alert('Fehler beim Herunterladen von ' + mp3uri);
-			})
-			;
-
-	}
-
-	getAudioFileUri(number, traditionellVerdrehtEnabled) {
-
-		let mp3uri = 'mp3/';
-
-		if (location.host == 'zwanzigeins.jetzt') {
-			mp3uri = '../app/mp3/';
-		}
-
-		if (traditionellVerdrehtEnabled) {
-			mp3uri += 'traditionell-verdreht';
-		}
-		else {
-			mp3uri += 'zehneins';
-		}
-
-		if (number < 10) {
-			number = '00' + number;
-		}
-		else if (number < 100) {
-			number = '0' + number;
-		}
-
-		mp3uri += '/rate-100/audio-' + number + '.mp3';
-
-		return mp3uri;
 	}
 
 }

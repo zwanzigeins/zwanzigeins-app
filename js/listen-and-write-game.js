@@ -140,6 +140,24 @@ export default class ListenAndWriteGame extends NumberTypingGame {
 		return `Von ${customLevel.from} bis ${customLevel.to}, ${customLevel.numTasks} Aufgaben`;
 	}
 
+	validateCustomLevel(customLevel) {
+
+		let from = customLevel.from;
+		let to = customLevel.to;
+
+		if (!Number.isInteger(from) || !Number.isInteger(to)) {
+			return 'Gib ganze Zahlen für „von“ und „bis“ ein.';
+		}
+
+		if (from < 0) {
+			return '„von“ darf nicht kleiner als 0 sein.';
+		}
+
+		if (from > to) {
+			return '„von“ darf nicht größer als „bis“ sein.';
+		}
+	}
+
 	getGameNameTranslation() {
 
 		return 'Hören & Schreiben';

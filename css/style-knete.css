@@ -1,0 +1,517 @@
+/*
+ * Style "Knete"
+ * =============
+ * Soft and tactile like modelling clay: mint-tinted paper, round shapes, the
+ * game's colour as a full fill, and chunky buttons with a solid edge that
+ * really go down when pressed. Rounded Fredoka for numbers and headings,
+ * Nunito for text, round keys like a toy telephone.
+ * Active with <html data-style="knete">, on top of framework.css.
+ */
+
+@font-face {
+	font-family: 'Fredoka';
+	font-style: normal;
+	font-weight: 300 700;
+	font-stretch: 75% 125%;
+	font-display: swap;
+	src: url(../fonts/fredoka-latin.woff2) format('woff2');
+}
+
+@font-face {
+	font-family: 'Nunito';
+	font-style: normal;
+	font-weight: 400 800;
+	font-display: swap;
+	src: url(../fonts/nunito-latin.woff2) format('woff2');
+}
+
+html[data-style='knete'] {
+	--font-display: 'Fredoka', ui-rounded, system-ui, sans-serif;
+	--font-body: 'Nunito', ui-rounded, system-ui, sans-serif;
+
+	--paper: #E6F4EC;
+	--sheet: #FFFFFF;
+	--sheet-2: #D3EADD;
+	--grid: transparent;
+	--grid-soft: transparent;
+	--line: #CFE3D7;
+	--line-strong: #A9CDB9;
+	--ink: #173326;
+	--ink-2: #47645A;
+	--ink-3: #74907F;
+
+	--brand: #16A35C;
+	--brand-ink: #0B7D44;
+	--on-brand: #FFFFFF;
+
+	--radius-l: 32px;
+	--radius-m: 999px;
+	--radius-s: 18px;
+
+	/* the solid edge under every pressable thing */
+	--edge: 6px;
+	--edge-color: #B9D7C6;
+	--tone-edge: color-mix(in srgb, var(--tone) 62%, #0A2A19);
+
+	--shadow-card: 0 var(--edge) 0 var(--edge-color);
+	--shadow-key: 0 var(--edge) 0 var(--edge-color);
+	--shadow-float: 0 24px 60px -24px rgba(10, 42, 25, 0.45);
+
+	--ease-spring: cubic-bezier(0.34, 1.7, 0.6, 1);
+}
+
+/* the edge colour follows the game's tone, so it is declared where the tone is */
+html[data-style='knete'] [data-tone] {
+	--tone-edge: color-mix(in srgb, var(--tone) 62%, #0A2A19);
+}
+
+html.dark-theme[data-style='knete'] [data-tone] {
+	--tone-edge: color-mix(in srgb, var(--tone) 45%, #000000);
+}
+
+html.dark-theme[data-style='knete'] {
+	--paper: #0E1D16;
+	--sheet: #18302A;
+	--sheet-2: #21403A;
+	--line: #25443A;
+	--line-strong: #33584B;
+	--ink: #E5F5EC;
+	--ink-2: #A9C9B8;
+	--ink-3: #779A88;
+
+	--brand: #2FD07A;
+	--brand-ink: #5CE39A;
+	--on-brand: #062616;
+
+	--edge-color: #08130E;
+	--tone-edge: color-mix(in srgb, var(--tone) 45%, #000000);
+}
+
+html[data-style='knete'] body {
+	font-size: 17px;
+}
+
+html[data-style='knete'] h1,
+html[data-style='knete'] h2,
+html[data-style='knete'] h3,
+html[data-style='knete'] .cardText b,
+html[data-style='knete'] .levelName {
+	font-weight: 600;
+	letter-spacing: 0;
+}
+
+html[data-style='knete'] .eyebrow {
+	font-family: var(--font-display);
+	font-weight: 600;
+	font-size: 15px;
+	letter-spacing: 0.01em;
+	text-transform: none;
+	color: var(--ink-2);
+}
+
+/***** shell *****/
+
+@media (min-width: 720px) and (min-height: 640px) {
+
+	html[data-style='knete'] body {
+		background: color-mix(in srgb, var(--paper) 70%, var(--brand));
+		background-image: none;
+	}
+
+	html[data-style='knete'] .pages {
+		border-radius: 48px;
+		box-shadow: 0 14px 0 var(--edge-color), var(--shadow-float);
+	}
+}
+
+/***** pressables: a solid edge that goes down *****/
+
+html[data-style='knete'] .gameCard,
+html[data-style='knete'] .level,
+html[data-style='knete'] .operations > a,
+html[data-style='knete'] .splitButton,
+html[data-style='knete'] .primary,
+html[data-style='knete'] .danger,
+html[data-style='knete'] .secondary,
+html[data-style='knete'] .mailCta,
+html[data-style='knete'] .resultsActions > button,
+html[data-style='knete'] .keypad > button,
+html[data-style='knete'] .playAgainBtn,
+html[data-style='knete'] .microphone,
+html[data-style='knete'] .heroNumber {
+	transition: transform 0.14s var(--ease-out), box-shadow 0.14s var(--ease-out), background-color 0.15s;
+}
+
+html[data-style='knete'] .gameCard:active,
+html[data-style='knete'] .level:active,
+html[data-style='knete'] .operations > a:active,
+html[data-style='knete'] .primary:active,
+html[data-style='knete'] .danger:active,
+html[data-style='knete'] .secondary:active,
+html[data-style='knete'] .mailCta:active,
+html[data-style='knete'] .resultsActions > button:active,
+html[data-style='knete'] .playAgainBtn:active,
+html[data-style='knete'] .playAgainBtn.touching,
+html[data-style='knete'] .microphone:active,
+html[data-style='knete'] .heroNumber:active,
+html[data-style='knete'] .keypad > button.touching {
+	transform: translateY(calc(var(--edge) - 2px));
+	box-shadow: 0 2px 0 var(--edge-color);
+}
+
+@media (hover: hover) {
+	html[data-style='knete'] .gameCard:hover,
+	html[data-style='knete'] .level:hover,
+	html[data-style='knete'] .operations > a:hover {
+		transform: translateY(-2px);
+		box-shadow: 0 calc(var(--edge) + 2px) 0 var(--edge-color);
+	}
+}
+
+/***** cards: filled with the game's colour *****/
+
+html[data-style='knete'] .gameCards {
+	gap: 16px;
+}
+
+html[data-style='knete'] .gameCard {
+	padding: 18px 18px 18px 16px;
+	border-radius: 30px;
+	background: color-mix(in srgb, var(--tone) 16%, var(--sheet));
+	box-shadow: 0 var(--edge) 0 color-mix(in srgb, var(--tone) 32%, var(--edge-color));
+}
+
+html[data-style='knete'] .tile {
+	width: 60px;
+	height: 60px;
+	border-radius: 50%;
+	color: var(--on-tone);
+	background: var(--tone);
+	box-shadow: 0 4px 0 var(--tone-edge);
+}
+
+html[data-style='knete'] .cardText b {
+	font-size: 21px;
+}
+
+html[data-style='knete'] .gameCard .chevron {
+	color: var(--tone-ink);
+}
+
+html[data-style='knete'] .levels {
+	gap: 16px;
+}
+
+html[data-style='knete'] .level {
+	border-radius: 30px;
+}
+
+html[data-style='knete'] .levelName {
+	font-size: 23px;
+}
+
+html[data-style='knete'] .pips > i {
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+}
+
+html[data-style='knete'] .operations {
+	gap: 14px;
+}
+
+html[data-style='knete'] .operations > a {
+	border-radius: 30px;
+	background: color-mix(in srgb, var(--tone) 14%, var(--sheet));
+	box-shadow: 0 var(--edge) 0 color-mix(in srgb, var(--tone) 32%, var(--edge-color));
+}
+
+html[data-style='knete'] .operations .op {
+	font-weight: 600;
+	font-size: 46px;
+}
+
+html[data-style='knete'] .opHero {
+	border-radius: 50%;
+	box-shadow: 0 8px 0 var(--tone-edge);
+}
+
+html[data-style='knete'] .card,
+html[data-style='knete'] .list,
+html[data-style='knete'] .chartCard,
+html[data-style='knete'] .statTiles > div {
+	border-radius: 28px;
+	box-shadow: 0 4px 0 var(--edge-color);
+}
+
+/***** hero: a soft green pebble *****/
+
+html[data-style='knete'] .brandMark {
+	border-radius: 50%;
+	box-shadow: 0 3px 0 var(--edge-color);
+}
+
+html[data-style='knete'] .brandWord {
+	font-weight: 600;
+	font-size: 26px;
+	letter-spacing: 0;
+}
+
+html[data-style='knete'] .heroNumber {
+	padding: 28px 26px 24px;
+	border-radius: 44px 44px 44px 16px;
+	background: var(--brand);
+	background-image: none;
+	box-shadow: 0 8px 0 var(--brand-ink);
+	text-align: center;
+}
+
+html.dark-theme[data-style='knete'] .heroNumber {
+	box-shadow: 0 8px 0 #0E6B3B;
+}
+
+html[data-style='knete'] .heroDigits {
+	font-weight: 600;
+	font-stretch: 112%;
+	font-size: clamp(110px, 36vw, 150px);
+	letter-spacing: -0.01em;
+	color: var(--on-brand);
+}
+
+html[data-style='knete'] .heroDigits::before,
+html[data-style='knete'] .heroDigits::after {
+	background: var(--on-brand);
+}
+
+html[data-style='knete'] .heroDigits::after {
+	height: 10px;
+	border-radius: 999px;
+}
+
+html[data-style='knete'] .heroSpoken {
+	font-weight: 600;
+	font-size: 30px;
+	color: var(--on-brand);
+}
+
+html[data-style='knete'] .heroTwisted {
+	color: color-mix(in srgb, var(--on-brand) 80%, transparent);
+}
+
+html[data-style='knete'] .heroTwisted s {
+	color: inherit;
+	text-decoration-color: currentColor;
+}
+
+html[data-style='knete'] .heroSpeaker {
+	color: var(--brand-ink);
+	background: var(--on-brand);
+	box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
+}
+
+/***** buttons *****/
+
+html[data-style='knete'] .primary,
+html[data-style='knete'] .danger,
+html[data-style='knete'] .secondary,
+html[data-style='knete'] .mailCta,
+html[data-style='knete'] .resultsActions > button {
+	min-height: 60px;
+	border-radius: 999px;
+	font-weight: 600;
+	font-size: 19px;
+	letter-spacing: 0.005em;
+}
+
+html[data-style='knete'] .primary {
+	box-shadow: 0 var(--edge) 0 var(--tone-edge);
+}
+
+html[data-style='knete'] .primary:active {
+	box-shadow: 0 2px 0 var(--tone-edge);
+}
+
+html[data-style='knete'] .danger {
+	box-shadow: 0 var(--edge) 0 color-mix(in srgb, var(--red) 30%, var(--edge-color));
+}
+
+html[data-style='knete'] .resultsActions > button:not(.primary):not(.danger),
+html[data-style='knete'] .secondary,
+html[data-style='knete'] .mailCta {
+	background: var(--sheet);
+	box-shadow: 0 var(--edge) 0 var(--edge-color);
+}
+
+html[data-style='knete'] .createLevel {
+	border-radius: 999px;
+	border: 3px dashed var(--line-strong);
+	font-family: var(--font-display);
+	font-weight: 600;
+}
+
+/***** controls *****/
+
+html[data-style='knete'] .segmented {
+	border-radius: 999px;
+	padding: 5px;
+}
+
+html[data-style='knete'] .segmented label {
+	border-radius: 999px;
+	font-weight: 700;
+}
+
+html[data-style='knete'] .segmented input:checked + label,
+html.dark-theme[data-style='knete'] .segmented input:checked + label {
+	background: var(--brand);
+	color: var(--on-brand);
+	box-shadow: 0 3px 0 var(--brand-ink);
+}
+
+html[data-style='knete'] .chips label {
+	box-shadow: 0 3px 0 var(--edge-color);
+	font-weight: 700;
+}
+
+html[data-style='knete'] .chips input:checked + label {
+	background: var(--tone);
+	color: var(--on-tone);
+	box-shadow: 0 3px 0 var(--tone-edge);
+}
+
+html[data-style='knete'] .switchRow .control::after {
+	box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+html[data-style='knete'] input[type='number'] {
+	border-radius: 18px;
+	border-width: 2.5px;
+	background: var(--sheet);
+	font-family: var(--font-display);
+}
+
+/***** game *****/
+
+html[data-style='knete'] .progress {
+	height: 16px;
+	padding: 3px;
+	background: var(--sheet-2);
+}
+
+html[data-style='knete'] .progress > i {
+	box-shadow: inset 0 -3px 0 var(--tone-edge);
+}
+
+html[data-style='knete'] .counter {
+	font-weight: 600;
+	font-size: 18px;
+}
+
+html[data-style='knete'] .board {
+	border-radius: 40px;
+	background-image: none;
+	box-shadow: 0 var(--edge) 0 var(--edge-color);
+}
+
+html[data-style='knete'] .numberGame .task {
+	font-weight: 600;
+	font-size: clamp(50px, 15vw, 68px);
+	letter-spacing: 0;
+}
+
+html[data-style='knete'] .answer {
+	gap: 8px;
+	font-weight: 600;
+	font-size: clamp(40px, 12vw, 56px);
+}
+
+/* each digit is a little pebble */
+html[data-style='knete'] .answer .digit {
+	width: 1.2em;
+	height: 1.2em;
+	border-radius: 50%;
+	background: var(--sheet-2);
+	box-shadow: inset 0 -4px 0 var(--line-strong);
+}
+
+html[data-style='knete'] .answer.error .digit {
+	background: color-mix(in srgb, var(--red) 18%, var(--sheet));
+	color: var(--red);
+	box-shadow: inset 0 -4px 0 color-mix(in srgb, var(--red) 45%, var(--sheet));
+}
+
+html[data-style='knete'] .answer.correct .digit {
+	background: var(--brand);
+	color: var(--on-brand);
+	box-shadow: inset 0 -4px 0 var(--brand-ink);
+}
+
+html[data-style='knete'] .answer:empty::before {
+	width: 6px;
+	border-radius: 3px;
+}
+
+html[data-style='knete'] .playAgainBtn,
+html[data-style='knete'] .microphone {
+	color: var(--on-tone);
+	background: var(--tone);
+	box-shadow: 0 var(--edge) 0 var(--tone-edge);
+}
+
+html[data-style='knete'] .playAgainBtn:active,
+html[data-style='knete'] .playAgainBtn.touching,
+html[data-style='knete'] .microphone:active {
+	box-shadow: 0 2px 0 var(--tone-edge);
+}
+
+/* round keys like a toy telephone */
+html[data-style='knete'] .keypad {
+	gap: 12px 18px;
+	padding: 4px 28px calc(20px + env(safe-area-inset-bottom));
+	justify-items: center;
+}
+
+html[data-style='knete'] .keypad > button {
+	width: min(100%, clamp(58px, 9.4vh, 80px));
+	height: auto;
+	aspect-ratio: 1;
+	border-radius: 50%;
+	font-weight: 600;
+	font-size: 32px;
+	background: var(--sheet);
+	box-shadow: 0 var(--edge) 0 var(--edge-color);
+}
+
+html[data-style='knete'] .keypad > button.touching {
+	background: var(--brand);
+	color: var(--on-brand);
+	box-shadow: 0 2px 0 var(--brand-ink);
+}
+
+html[data-style='knete'] .keypad > .zero {
+	width: 100%;
+	aspect-ratio: auto;
+	height: clamp(58px, 9.4vh, 80px);
+	border-radius: 999px;
+}
+
+html[data-style='knete'] .keypad > .clearBtn {
+	background: var(--sheet-2);
+	box-shadow: 0 var(--edge) 0 var(--edge-color);
+}
+
+/***** results, dialogs, toast *****/
+
+html[data-style='knete'] dialog.sheet {
+	border-radius: 40px 40px 0 0;
+}
+
+@media (min-width: 720px) and (min-height: 640px) {
+	html[data-style='knete'] dialog.sheet {
+		border-radius: 40px;
+	}
+}
+
+html[data-style='knete'] #toast {
+	border-radius: 999px;
+}

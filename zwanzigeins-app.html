@@ -1,35 +1,41 @@
 <!DOCTYPE html>
-<html>
+<html lang="de">
 <head>
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
 <meta charset="UTF-8">
 <meta name="viewport"
-	content="user-scalable=no, initial-scale=1, maximum-scale=1, minimum-scale=1, width=device-width, height=device-height" />
-<meta name="theme-color" content="#222"/>
-<title>Zwanzigeins-App</title>
-<style>
-
-@media (prefers-color-scheme: dark) {
-
-    html{
-        background-color: #333;
-    }
-}
-
-</style>
+	content="user-scalable=no, initial-scale=1, maximum-scale=1, minimum-scale=1, width=device-width, height=device-height, viewport-fit=cover" />
+<meta name="theme-color" content="#F3F6FB" />
+<meta name="description" content="Zahlen hören, sprechen und rechnen – in unverdrehter, stellenwertgerechter Sprechweise.">
+<title>Zwanzigeins</title>
 
 <script>
-    if(navigator.userAgent.indexOf(' iPhone ') != -1) {
-        document.documentElement.classList.add('iphone');
-    }
+	if(navigator.userAgent.indexOf(' iPhone ') != -1) {
+		document.documentElement.classList.add('iphone');
+	}
 
-    var consentGiven = localStorage.getItem('consent-given');
-    if(consentGiven != 'true') {
-        document.documentElement.classList.add('consent-required');
-    }
+	var consentGiven = localStorage.getItem('consent-given');
+	if(consentGiven != 'true') {
+		document.documentElement.classList.add('consent-required');
+	}
+
+	// apply the dark theme before first paint to prevent a bright flash
+	try {
+		var storedSettings = JSON.parse(localStorage.getItem('settings-options') || '{}');
+		var storedTheme = storedSettings.theme || 'device';
+		if(storedTheme == 'dark' || (storedTheme == 'device' && matchMedia('(prefers-color-scheme: dark)').matches)) {
+			document.documentElement.classList.add('dark-theme');
+		}
+		if(storedSettings.look == 'plakat' || storedSettings.look == 'knete') {
+			document.documentElement.dataset.style = storedSettings.look;
+		}
+	}
+	catch(e) {}
 </script>
+<link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson-hyperlegible-next-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="apple-touch-icon" sizes="180x180"
 	href="img/favicon/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32"
@@ -40,99 +46,170 @@
 <link rel="stylesheet" href="css/normalize.css">
 <link rel="stylesheet" href="css/framework.css">
 <link rel="stylesheet" href="css/zwanzigeins-app.css">
+<link rel="stylesheet" href="css/style-plakat.css">
+<link rel="stylesheet" href="css/style-knete.css">
 </head>
 <body>
+
+	<svg class="iconSprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+		<symbol id="i-ear" viewBox="0 0 24 24"><path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/></symbol>
+		<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/></symbol>
+		<symbol id="i-calc" viewBox="0 0 24 24"><path d="M4.5 7h5M7 4.5v5M14.5 7h5M5 15l4 4M9 15l-4 4M14.5 15.5h5M14.5 18.5h5"/></symbol>
+		<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+		<symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></symbol>
+		<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.2a2.9 2.9 0 0 1 5.6 1c0 2-2.8 2.6-2.8 4M12 17.4h.01"/></symbol>
+		<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19 14.5 14.5 0 0 1 0-19"/></symbol>
+		<symbol id="i-flask" viewBox="0 0 24 24"><path d="M10 2.5v7L4.6 19a2 2 0 0 0 1.7 3h11.4a2 2 0 0 0 1.7-3L14 9.5v-7M8.5 2.5h7M6.8 15.5h10.4"/></symbol>
+		<symbol id="i-github" viewBox="0 0 24 24"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.1-1.3-.3-2.5-1-3.5.3-1.2.3-2.4 0-3.5 0 0-1 0-3 1.5a13 13 0 0 0-8 0C6 2 5 2 5 2c-.3 1.2-.3 2.4 0 3.5A5.4 5.4 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.4.5-.7 1-.9 1.7-.2.6-.2 1.2-.1 1.8v4"/><path d="M9 18c-4.5 2-5-2-7-2"/></symbol>
+		<symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+		<symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+		<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+		<symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.5 9.5 0 0 1 0 13"/></symbol>
+		<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3.5 6h17M9 6V4h6v2M18.5 6l-.9 13.1a2 2 0 0 1-2 1.9H8.4a2 2 0 0 1-2-1.9L5.5 6M10 10.5v6M14 10.5v6"/></symbol>
+		<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11.5M7 10l5 5 5-5M4.5 20.5h15"/></symbol>
+		<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+		<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+		<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 0 1 14.6-5.9L20.5 8.5M20.5 3.5v5h-5M20.5 12a8.5 8.5 0 0 1-14.6 5.9L3.5 15.5M3.5 20.5v-5h5"/></symbol>
+		<symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 4.8v14.4a.8.8 0 0 0 1.2.7l11-7.2a.8.8 0 0 0 0-1.4l-11-7.2a.8.8 0 0 0-1.2.7z"/></symbol>
+		<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 2.6 2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9z"/></symbol>
+	</svg>
 
 	<div class="pages">
 
 		<div id="main-menu" class="page">
-			<header>
-				<img src="img/logo-icon-with-text.svg">
-			</header>
 			<div class="center">
 
-				<p>
-					Willkommen bei <b>der App</b> zur Erforschung der <b>unverdrehten,
-						stellenwertgerechten Zahlensprechweise</b>.
-				</p>
-				<h2>Hauptmenü</h2>
-				<a href="#listen-and-write-menu">Hören &amp; Schreiben</a>
-				<a href="#see-and-speak-menu">Sehen &amp; Sprechen</a>
-				<a href="#mental-arithmetic-menu">Kopfrechnen</a>
-				
-				<a href="#settings">Einstellungen</a>
-				<a href="#statistics">Statistik</a>
-				<a href="#manual">Anleitung</a>
-				<a href="https://zwanzigeins.jetzt" class="web">Zwanzigeins-Website</a>
-				<a href="#scientific-studies">Wissenschaftliche Studien</a>
-				<a href="https://github.com/zwanzigeins/zwanzigeins-app"
-					class="github">GitHub-Repository</a>
-			</div>
+				<header class="brand">
+					<img class="brandMark" src="img/favicon/zwanzigeins-favicon-rounded.svg" alt="">
+					<span class="brandWord">zwanzig<b>eins</b></span>
+				</header>
 
+				<section class="hero" aria-label="Beispiel">
+					<button class="heroNumber" type="button" title="Zahl vorlesen">
+						<svg class="i heroSpeaker" aria-hidden="true"><use href="#i-speaker"/></svg>
+						<span class="heroDigits">47</span>
+						<span class="heroSpoken">vierzig sieben</span>
+						<span class="heroTwisted">statt <s>siebenundvierzig</s></span>
+					</button>
+					<p class="heroLead">Zahlen so sprechen, wie man sie schreibt: von links nach rechts.
+						Probier aus, welche Sprechweise dir leichter fällt.</p>
+				</section>
+
+				<h2 class="eyebrow">Spiele</h2>
+				<nav class="gameCards">
+					<a href="#listen-and-write-menu" class="gameCard" data-tone="green">
+						<span class="tile"><svg class="i"><use href="#i-ear"/></svg></span>
+						<span class="cardText"><b>Hören &amp; Schreiben</b><small>Du hörst eine Zahl und tippst sie ein.</small></span>
+						<svg class="i chevron"><use href="#i-chevron-right"/></svg>
+					</a>
+					<a href="#see-and-speak-menu" class="gameCard" data-tone="violet">
+						<span class="tile"><svg class="i"><use href="#i-mic"/></svg></span>
+						<span class="cardText"><b>Sehen &amp; Sprechen</b><small>Du siehst eine Zahl und sprichst sie aus.</small></span>
+						<svg class="i chevron"><use href="#i-chevron-right"/></svg>
+					</a>
+					<a href="#mental-arithmetic-menu" class="gameCard" data-tone="amber">
+						<span class="tile"><svg class="i"><use href="#i-calc"/></svg></span>
+						<span class="cardText"><b>Kopfrechnen</b><small>Aufgaben lösen, gezeigt oder vorgelesen.</small></span>
+						<svg class="i chevron"><use href="#i-chevron-right"/></svg>
+					</a>
+				</nav>
+
+				<h2 class="eyebrow">Mehr</h2>
+				<nav class="list">
+					<a href="#statistics"><svg class="i"><use href="#i-chart"/></svg>Statistik<svg class="i chevron"><use href="#i-chevron-right"/></svg></a>
+					<a href="#settings"><svg class="i"><use href="#i-sliders"/></svg>Einstellungen<svg class="i chevron"><use href="#i-chevron-right"/></svg></a>
+					<a href="#manual"><svg class="i"><use href="#i-help"/></svg>Anleitung<svg class="i chevron"><use href="#i-chevron-right"/></svg></a>
+				</nav>
+
+				<nav class="list">
+					<a href="#scientific-studies"><svg class="i"><use href="#i-flask"/></svg>Wissenschaftliche Studien<svg class="i chevron"><use href="#i-chevron-right"/></svg></a>
+					<a href="https://zwanzigeins.jetzt" class="web" target="_blank" rel="noopener"><svg class="i"><use href="#i-globe"/></svg>Zwanzigeins-Website<svg class="i chevron"><use href="#i-chevron-right"/></svg></a>
+					<a href="https://github.com/zwanzigeins/zwanzigeins-app" class="github" target="_blank" rel="noopener"><svg class="i"><use href="#i-github"/></svg>Quellcode auf GitHub<svg class="i chevron"><use href="#i-chevron-right"/></svg></a>
+				</nav>
+
+				<p class="footnote">Ein Projekt von Zwanzigeins e.V.</p>
+			</div>
 		</div>
 
-		<div id="listen-and-write-menu" class="page">
+		<div id="listen-and-write-menu" class="page" data-tone="green">
 			<header>
-				<button class="back"></button>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
 				<h1>Hören &amp; Schreiben</h1>
 			</header>
 			<div class="center">
-				<p>Bei diesem Spiel musst du eine gesprochene Zahl korrekt eingeben.</p>
+				<p class="intro">Die App liest eine Zahl vor. Tippe sie so schnell wie möglich ein.</p>
 
-				<a class="btnStart" href="#listen-and-write-game" data-level="easy">Leicht</a>
-				<a class="btnStart" href="#listen-and-write-game"
-					data-level="medium">Mittel</a> <a class="btnStart"
-					href="#listen-and-write-game" data-level="hard">Schwer</a>
+				<h2 class="eyebrow">Level</h2>
+				<div class="levels">
+					<a class="btnStart level" href="#listen-and-write-game" data-level="easy">
+						<span class="pips" data-n="1"><i></i><i></i><i></i></span>
+						<span class="levelName">Leicht</span>
+						<span class="levelMeta">Zweistellig · 11 bis 99</span>
+					</a>
+					<a class="btnStart level" href="#listen-and-write-game" data-level="medium">
+						<span class="pips" data-n="2"><i></i><i></i><i></i></span>
+						<span class="levelName">Mittel</span>
+						<span class="levelMeta">Dreistellig · 111 bis 999</span>
+					</a>
+					<a class="btnStart level" href="#listen-and-write-game" data-level="hard">
+						<span class="pips" data-n="3"><i></i><i></i><i></i></span>
+						<span class="levelName">Schwer</span>
+						<span class="levelMeta">Fünfstellig · 10011 bis 99999</span>
+					</a>
+				</div>
 
-				<h2>Eigene Level</h2>
+				<h2 class="eyebrow">Eigene Level</h2>
 
 				<div class="customLevels"></div>
 
-				<a class="createLevel" href="#listen-and-write-level-creation">Level
-					erstellen</a>
+				<a class="createLevel" href="#listen-and-write-level-creation"><svg class="i"><use href="#i-plus"/></svg>Level erstellen</a>
 
 			</div>
 		</div>
 
 		<div id="listen-and-write-level-creation" class="page">
 			<header>
-				<button class="back"></button>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
 				<h1>Level erstellen</h1>
 			</header>
 			<div class="center">
 
-				<form>
+				<form onsubmit="return false">
 
-					<h2>Zahlenbereich</h2>
+					<h2 class="eyebrow">Zahlenbereich</h2>
 
-					<div class="display-flex">
-						<label for="from">von</label>
-						<input type="number" id="from" name="from"
-							min="0" value="11">
-						<label for="to">bis</label>
-						<input type="number" id="to" name="to" value="100">
+					<div class="card">
+						<div class="range">
+							<label for="from">von</label>
+							<input type="number" id="from" name="from" min="0" value="11" inputmode="numeric">
+							<label for="to">bis</label>
+							<input type="number" id="to" name="to" value="100" inputmode="numeric">
+						</div>
 					</div>
 
-					<h2>Anzahl Aufgaben</h2>
+					<h2 class="eyebrow">Anzahl Aufgaben</h2>
 
-					<div class="field">
-						<input type="radio" id="listen-and-write-num-tasks-5"
-							name="numTasks" value="5" checked> <label
-							for="listen-and-write-num-tasks-5"> 5</label>
-					</div>
-					<div class="field">
-						<input type="radio" id="listen-and-write-num-tasks-10"
-							name="numTasks" value="10"> <label
-							for="listen-and-write-num-tasks-10"> 10</label>
-					</div>
-					<div class="field">
-						<input type="radio" id="listen-and-write-num-tasks-20"
-							name="numTasks" value="20"> <label
-							for="listen-and-write-num-tasks-20"> 20</label>
+					<div class="controlGroup segmented">
+						<div class="field">
+							<input type="radio" id="listen-and-write-num-tasks-5"
+								name="numTasks" value="5" checked> <label
+								for="listen-and-write-num-tasks-5">5</label>
+						</div>
+						<div class="field">
+							<input type="radio" id="listen-and-write-num-tasks-10"
+								name="numTasks" value="10"> <label
+								for="listen-and-write-num-tasks-10">10</label>
+						</div>
+						<div class="field">
+							<input type="radio" id="listen-and-write-num-tasks-20"
+								name="numTasks" value="20"> <label
+								for="listen-and-write-num-tasks-20">20</label>
+						</div>
 					</div>
 
-					<button type="button" class="finishLevelCreation">Level
-						erstellen</button>
+					<p class="formError" role="alert"></p>
+
+					<button type="button" class="finishLevelCreation primary"><svg class="i"><use href="#i-check"/></svg>Level speichern</button>
 
 				</form>
 
@@ -140,682 +217,669 @@
 		</div>
 
 		<div id="listen-and-write-game" class="page numberGame auditive"
-			data-prevent-initial-display>
-			<header class="iphone-only">
-				<button class="back"></button>
-				<h1></h1>
+			data-prevent-initial-display data-tone="green">
+			<header class="gameBar">
+				<button class="back" aria-label="Spiel abbrechen"><svg class="i"><use href="#i-x"/></svg></button>
+				<div class="progress" aria-hidden="true"><i></i></div>
+				<span class="counter"></span>
 			</header>
-			<table>
-				<tr class="task">
-					<td colspan="3"></td>
-				</tr>
-				<tr class="answerWrapper auditive">
-					<td class="answer" colspan="2"></td>
-					<td class="playAgainBtn icon"></td>
-				</tr>
-				<tr>
-					<td class="numBtn" data-number="7">7</td>
-					<td class="numBtn" data-number="8">8</td>
-					<td class="numBtn" data-number="9">9</td>
-				</tr>
-				<tr>
-					<td class="numBtn" data-number="4">4</td>
-					<td class="numBtn" data-number="5">5</td>
-					<td class="numBtn" data-number="6">6</td>
-				</tr>
-				<tr>
-					<td class="numBtn" data-number="1">1</td>
-					<td class="numBtn" data-number="2">2</td>
-					<td class="numBtn" data-number="3">3</td>
-				</tr>
-				<tr>
-					<td colspan="2" class="numBtn" data-number="0">0</td>
-					<td class="clearBtn">C</td>
-				</tr>
-			</table>
+			<section class="board">
+				<div class="task"></div>
+				<div class="answerWrapper auditive">
+					<div class="answer" aria-live="polite"></div>
+					<button class="playAgainBtn" aria-label="Nochmal anhören"><svg class="i"><use href="#i-speaker"/></svg></button>
+				</div>
+				<p class="boardHint">Tippe die Zahl, die du hörst.</p>
+			</section>
+			<div class="keypad">
+				<button class="numBtn" data-number="7">7</button>
+				<button class="numBtn" data-number="8">8</button>
+				<button class="numBtn" data-number="9">9</button>
+				<button class="numBtn" data-number="4">4</button>
+				<button class="numBtn" data-number="5">5</button>
+				<button class="numBtn" data-number="6">6</button>
+				<button class="numBtn" data-number="1">1</button>
+				<button class="numBtn" data-number="2">2</button>
+				<button class="numBtn" data-number="3">3</button>
+				<button class="numBtn zero" data-number="0">0</button>
+				<button class="clearBtn" aria-label="Eingabe löschen">C</button>
+			</div>
 		</div>
 
-		<div id="mental-arithmetic-menu" class="page">
+		<div id="mental-arithmetic-menu" class="page" data-tone="amber">
 			<header>
-				<button class="back"></button>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
 				<h1>Kopfrechnen</h1>
 			</header>
 			<div class="center">
 
-				<a href="#addition-choose-level">Addition</a> <a
-					href="#subtraction-choose-level">Subtraktion</a> <a
-					href="#addition-subtraction-choose-level">Addition /
-					Subtraktion</a> <a href="#multiplication-choose-level">Multiplikation</a>
-				<a href="#division-choose-level">Division</a> <a
-					href="#multiplication-division-choose-level">Multiplikation /
-					Division</a> <a href="#mixed-choose-level">Gemischt</a>
+				<p class="intro">Wähle eine Rechenart. Die Aufgaben werden vorgelesen.</p>
 
-				<h2>Eigene Level</h2>
+				<nav class="operations">
+					<a href="#addition-choose-level"><span class="op">+</span>Addition</a>
+					<a href="#subtraction-choose-level"><span class="op">&minus;</span>Subtraktion</a>
+					<a href="#multiplication-choose-level"><span class="op">&times;</span>Multiplikation</a>
+					<a href="#division-choose-level"><span class="op">&divide;</span>Division</a>
+					<a href="#addition-subtraction-choose-level"><span class="op">+&#8202;&minus;</span>Plus und Minus</a>
+					<a href="#multiplication-division-choose-level"><span class="op">&times;&#8202;&divide;</span>Mal und Geteilt</a>
+					<a href="#mixed-choose-level" class="wide"><span class="op">+&#8202;&minus;&#8202;&times;&#8202;&divide;</span>Gemischt</a>
+				</nav>
+
+				<h2 class="eyebrow">Eigene Level</h2>
 				<div class="customLevels"></div>
 
-				<a class="createLevel" href="#mental-arithmetic-level-creation">Level
-					erstellen</a>
+				<a class="createLevel" href="#mental-arithmetic-level-creation"><svg class="i"><use href="#i-plus"/></svg>Level erstellen</a>
 
 			</div>
 		</div>
 
 		<div id="mental-arithmetic-level-creation" class="page">
 			<header>
-				<button class="back"></button>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
 				<h1>Level erstellen</h1>
 			</header>
 			<div class="center">
 
-				<form>
+				<form onsubmit="return false">
 
-					<div class="controlGroup">
+					<h2 class="eyebrow">Rechenarten</h2>
 
-						<div class="field">
-							<input type="checkbox" id="addition-enabled"
-								name="addition-enabled"> <label for="addition-enabled">
-								<b>+ Addition</b> <span class='control'></span>
-							</label>
+					<div class="controlGroup operator card">
+						<div class="field switchRow">
+							<input type="checkbox" id="addition-enabled" name="addition-enabled">
+							<label for="addition-enabled"><span class="op">+</span> Addition <span class='control'></span></label>
 						</div>
-
-						<div class="display-flex">
-							<h3>Operand 1</h3>
-							<label for="addition-operand1-from">von</label> 
-							<input type="number"
-								id="addition-operand1-from" name="addition-operand1-from"
-								min="0" value="11">
-							<label for="addition-operand1-to">bis</label> 
-							<input type="number" id="addition-operand1-to"
-								name="addition-operand1-to" value="100">
+						<div class="range">
+							<h3>1. Zahl</h3>
+							<label for="addition-operand1-from">von</label>
+							<input type="number" id="addition-operand1-from" name="addition-operand1-from" min="0" value="11" inputmode="numeric">
+							<label for="addition-operand1-to">bis</label>
+							<input type="number" id="addition-operand1-to" name="addition-operand1-to" value="100" inputmode="numeric">
 						</div>
-
-						<div class="display-flex">
-							<h3>Operand 2</h3>
-							<label for="addition-operand2-from">von</label> 
-							<input type="number"
-								id="addition-operand2-from" name="addition-operand2-from"
-								min="0" value="11">
+						<div class="range">
+							<h3>2. Zahl</h3>
+							<label for="addition-operand2-from">von</label>
+							<input type="number" id="addition-operand2-from" name="addition-operand2-from" min="0" value="11" inputmode="numeric">
 							<label for="addition-operand2-to">bis</label>
-							<input type="number" id="addition-operand2-to"
-								name="addition-operand2-to" value="100">
+							<input type="number" id="addition-operand2-to" name="addition-operand2-to" value="100" inputmode="numeric">
 						</div>
-
 					</div>
 
-					<div class="controlGroup">
-
-						<div class="field">
-							<input type="checkbox" id="subtraction-enabled"
-								name="subtraction-enabled"> <label
-								for=subtraction-enabled> <b>&minus; Subtraktion</b> <span
-								class='control'></span>
-							</label>
+					<div class="controlGroup operator card">
+						<div class="field switchRow">
+							<input type="checkbox" id="subtraction-enabled" name="subtraction-enabled">
+							<label for="subtraction-enabled"><span class="op">&minus;</span> Subtraktion <span class='control'></span></label>
 						</div>
-
-						<div class="display-flex">
-							<h3>Operand 1</h3>
-							<label for="subtraction-operand1-from">von</label> 
-							<input type="number" id="subtraction-operand1-from" name="subtraction-operand1-from"
-								min="0" value="11">
-							<label for="subtraction-operand1-to">bis</label> 
-							<input type="number" id="subtraction-operand1-to"
-								name="subtraction-operand1-to" value="100">
+						<div class="range">
+							<h3>1. Zahl</h3>
+							<label for="subtraction-operand1-from">von</label>
+							<input type="number" id="subtraction-operand1-from" name="subtraction-operand1-from" min="0" value="11" inputmode="numeric">
+							<label for="subtraction-operand1-to">bis</label>
+							<input type="number" id="subtraction-operand1-to" name="subtraction-operand1-to" value="100" inputmode="numeric">
 						</div>
-
-						<div class="display-flex">
-							<h3>Operand 2</h3>
-							<label for="subtraction-operand2-from">von</label> 
-							<input type="number" id="subtraction-operand2-from" name="subtraction-operand2-from"
-								min="0" value="11"> 
+						<div class="range">
+							<h3>2. Zahl</h3>
+							<label for="subtraction-operand2-from">von</label>
+							<input type="number" id="subtraction-operand2-from" name="subtraction-operand2-from" min="0" value="11" inputmode="numeric">
 							<label for="subtraction-operand2-to">bis</label>
-							<input type="number" id="subtraction-operand2-to"
-								name="subtraction-operand2-to" value="100">
+							<input type="number" id="subtraction-operand2-to" name="subtraction-operand2-to" value="100" inputmode="numeric">
 						</div>
-
 					</div>
 
-					<div class="controlGroup">
-
-						<div class="field">
-							<input type="checkbox" id="multiplication-enabled"
-								name="multiplication-enabled">
-								<label for="multiplication-enabled"> <b>&times;
-									Multiplikation</b> <span class='control'></span>
-							</label>
+					<div class="controlGroup operator card">
+						<div class="field switchRow">
+							<input type="checkbox" id="multiplication-enabled" name="multiplication-enabled">
+							<label for="multiplication-enabled"><span class="op">&times;</span> Multiplikation <span class='control'></span></label>
 						</div>
-
-						<div class="display-flex">
-							<h3>Operand 1</h3>
-							<label for="multiplication-operand1-from">von</label> 
-							<input type="number"
-								id="multiplication-operand1-from"
-								name="multiplication-operand1-from" min="0" value="11">
-							<label for="multiplication-operand1-to">bis</label> 
-							<input type="number"
-								id="multiplication-operand1-to"
-								name="multiplication-operand1-to" value="100">
+						<div class="range">
+							<h3>1. Zahl</h3>
+							<label for="multiplication-operand1-from">von</label>
+							<input type="number" id="multiplication-operand1-from" name="multiplication-operand1-from" min="0" value="11" inputmode="numeric">
+							<label for="multiplication-operand1-to">bis</label>
+							<input type="number" id="multiplication-operand1-to" name="multiplication-operand1-to" value="100" inputmode="numeric">
 						</div>
-
-						<div class="display-flex">
-							<h3>Operand 2</h3>
+						<div class="range">
+							<h3>2. Zahl</h3>
 							<label for="multiplication-operand2-from">von</label>
-							<input type="number" id="multiplication-operand2-from"
-								name="multiplication-operand2-from" min="0" value="11">
+							<input type="number" id="multiplication-operand2-from" name="multiplication-operand2-from" min="0" value="11" inputmode="numeric">
 							<label for="multiplication-operand2-to">bis</label>
-							<input type="number"
-								id="multiplication-operand2-to"
-								name="multiplication-operand2-to" value="100">
+							<input type="number" id="multiplication-operand2-to" name="multiplication-operand2-to" value="100" inputmode="numeric">
 						</div>
-
 					</div>
 
-					<div class="controlGroup">
-
-						<div class="field">
-							<input type="checkbox" id="division-enabled"
-								name="division-enabled">
-							<label for="division-enabled">
-								<b>&divide; Division</b> <span class='control'></span>
-							</label>
+					<div class="controlGroup operator card">
+						<div class="field switchRow">
+							<input type="checkbox" id="division-enabled" name="division-enabled">
+							<label for="division-enabled"><span class="op">&divide;</span> Division <span class='control'></span></label>
 						</div>
-
-						<div class="display-flex">
-							<h3>Operand 1</h3>
-							<label for="division-operand1-from">von</label> 
-							<input type="number"
-								id="division-operand1-from" name="division-operand1-from"
-								min="0" value="11"> 
-							<label for="division-operand1-to">bis</label> 
-							<input type="number" id="division-operand1-to"
-								name="division-operand1-to" value="100">
+						<div class="range">
+							<h3>1. Zahl</h3>
+							<label for="division-operand1-from">von</label>
+							<input type="number" id="division-operand1-from" name="division-operand1-from" min="0" value="11" inputmode="numeric">
+							<label for="division-operand1-to">bis</label>
+							<input type="number" id="division-operand1-to" name="division-operand1-to" value="100" inputmode="numeric">
 						</div>
-
-						<div class="display-flex">
-							<h3>Operand 2</h3>
+						<div class="range">
+							<h3>2. Zahl</h3>
 							<label for="division-operand2-from">von</label>
-							<input type="number"
-								id="division-operand2-from" name="division-operand2-from"
-								min="0" value="11">
-							<label for="division-operand2-to">bis</label> 
-							<input type="number" id="division-operand2-to"
-								name="division-operand2-to" value="100">
+							<input type="number" id="division-operand2-from" name="division-operand2-from" min="0" value="11" inputmode="numeric">
+							<label for="division-operand2-to">bis</label>
+							<input type="number" id="division-operand2-to" name="division-operand2-to" value="100" inputmode="numeric">
 						</div>
-
 					</div>
 
-					<h2>Anzahl Aufgaben</h2>
-					<div class="field">
-						<input type="radio" id="numTasks5" name="numTasks" value="5"
-							checked> <label for="numTasks5"> 5</label>
-					</div>
-					<div class="field">
-						<input type="radio" id="numTasks10" name="numTasks" value="10">
-						<label for="numTasks10"> 10</label>
-					</div>
-					<div class="field">
-						<input type="radio" id="numTasks20" name="numTasks" value="20">
-						<label for="numTasks20"> 20</label>
-					</div>
-
-					<div class="controlGroup">
+					<h2 class="eyebrow">Anzahl Aufgaben</h2>
+					<div class="controlGroup segmented">
 						<div class="field">
-							<input type="checkbox" id="auditive" name="auditive"> <label
-								for="auditive"> Auditiver Modus (Aufgabe nur vorlesen) <span
-								class='control'></span>
-							</label>
+							<input type="radio" id="numTasks5" name="numTasks" value="5" checked>
+							<label for="numTasks5">5</label>
+						</div>
+						<div class="field">
+							<input type="radio" id="numTasks10" name="numTasks" value="10">
+							<label for="numTasks10">10</label>
+						</div>
+						<div class="field">
+							<input type="radio" id="numTasks20" name="numTasks" value="20">
+							<label for="numTasks20">20</label>
 						</div>
 					</div>
 
-					<button type="button" class="finishLevelCreation">Level
-						erstellen</button>
+					<h2 class="eyebrow">Darbietung</h2>
+					<div class="controlGroup card">
+						<div class="field switchRow">
+							<input type="checkbox" id="auditive" name="auditive">
+							<label for="auditive"><span>Nur vorlesen<small>Die Aufgabe wird nicht angezeigt.</small></span> <span class='control'></span></label>
+						</div>
+					</div>
+
+					<p class="formError" role="alert"></p>
+
+					<button type="button" class="finishLevelCreation primary"><svg class="i"><use href="#i-check"/></svg>Level speichern</button>
 
 				</form>
 
 			</div>
 		</div>
 
-		<div id="addition-choose-level" class="page">
+		<div id="addition-choose-level" class="page" data-tone="amber">
 			<header>
-				<button class="back"></button>
-				<h1>Addition: Level wählen</h1>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+				<h1>Addition</h1>
 			</header>
 			<div class="center">
-				<a class="btnStart" data-level="addition-easy"
-					href="#mental-arithmetic-game">Leicht</a> <a class="btnStart"
-					data-level="addition-medium" href="#mental-arithmetic-game">Mittel</a>
-				<a class="btnStart" data-level="addition-hard"
-					href="#mental-arithmetic-game">Schwer</a>
+				<div class="opHero" aria-hidden="true">+</div>
+				<div class="levels">
+					<a class="btnStart level" data-level="addition-easy" href="#mental-arithmetic-game">
+						<span class="pips" data-n="1"><i></i><i></i><i></i></span><span class="levelName">Leicht</span><span class="levelMeta">Zahlen von 2 bis 20</span></a>
+					<a class="btnStart level" data-level="addition-medium" href="#mental-arithmetic-game">
+						<span class="pips" data-n="2"><i></i><i></i><i></i></span><span class="levelName">Mittel</span><span class="levelMeta">Zahlen von 11 bis 100</span></a>
+					<a class="btnStart level" data-level="addition-hard" href="#mental-arithmetic-game">
+						<span class="pips" data-n="3"><i></i><i></i><i></i></span><span class="levelName">Schwer</span><span class="levelMeta">Zahlen von 11 bis 500</span></a>
+				</div>
 			</div>
 		</div>
 
-		<div id="subtraction-choose-level" class="page">
+		<div id="subtraction-choose-level" class="page" data-tone="amber">
 			<header>
-				<button class="back"></button>
-				<h1>Subtraktion: Level wählen</h1>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+				<h1>Subtraktion</h1>
 			</header>
 			<div class="center">
-				<a class="btnStart" data-level="subtraction-easy"
-					href="#mental-arithmetic-game">Leicht</a> <a class="btnStart"
-					data-level="subtraction-medium" href="#mental-arithmetic-game">Mittel</a>
-				<a class="btnStart" data-level="subtraction-hard"
-					href="#mental-arithmetic-game">Schwer</a>
+				<div class="opHero" aria-hidden="true">&minus;</div>
+				<div class="levels">
+					<a class="btnStart level" data-level="subtraction-easy" href="#mental-arithmetic-game">
+						<span class="pips" data-n="1"><i></i><i></i><i></i></span><span class="levelName">Leicht</span><span class="levelMeta">Zahlen von 2 bis 20</span></a>
+					<a class="btnStart level" data-level="subtraction-medium" href="#mental-arithmetic-game">
+						<span class="pips" data-n="2"><i></i><i></i><i></i></span><span class="levelName">Mittel</span><span class="levelMeta">Zahlen von 11 bis 100</span></a>
+					<a class="btnStart level" data-level="subtraction-hard" href="#mental-arithmetic-game">
+						<span class="pips" data-n="3"><i></i><i></i><i></i></span><span class="levelName">Schwer</span><span class="levelMeta">Zahlen von 11 bis 500</span></a>
+				</div>
 			</div>
 		</div>
 
-		<div id="addition-subtraction-choose-level" class="page">
+		<div id="addition-subtraction-choose-level" class="page" data-tone="amber">
 			<header>
-				<button class="back"></button>
-				<h1>Addition / Subtraktion: Level wählen</h1>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+				<h1>Plus und Minus</h1>
 			</header>
 			<div class="center">
-				<a class="btnStart" data-level="addition-subtraction-easy"
-					href="#mental-arithmetic-game">Leicht</a> <a class="btnStart"
-					data-level="addition-subtraction-medium"
-					href="#mental-arithmetic-game">Mittel</a> <a class="btnStart"
-					data-level="addition-subtraction-hard"
-					href="#mental-arithmetic-game">Schwer</a>
+				<div class="opHero" aria-hidden="true">+&#8202;&minus;</div>
+				<div class="levels">
+					<a class="btnStart level" data-level="addition-subtraction-easy" href="#mental-arithmetic-game">
+						<span class="pips" data-n="1"><i></i><i></i><i></i></span><span class="levelName">Leicht</span><span class="levelMeta">Zahlen von 2 bis 20</span></a>
+					<a class="btnStart level" data-level="addition-subtraction-medium" href="#mental-arithmetic-game">
+						<span class="pips" data-n="2"><i></i><i></i><i></i></span><span class="levelName">Mittel</span><span class="levelMeta">Zahlen von 11 bis 100</span></a>
+					<a class="btnStart level" data-level="addition-subtraction-hard" href="#mental-arithmetic-game">
+						<span class="pips" data-n="3"><i></i><i></i><i></i></span><span class="levelName">Schwer</span><span class="levelMeta">Zahlen von 11 bis 500</span></a>
+				</div>
 			</div>
 		</div>
 
-		<div id="multiplication-choose-level" class="page">
+		<div id="multiplication-choose-level" class="page" data-tone="amber">
 			<header>
-				<button class="back"></button>
-				<h1>Multiplikation: Level wählen</h1>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+				<h1>Multiplikation</h1>
 			</header>
 			<div class="center">
-				<a class="btnStart" data-level="multiplication-easy"
-					href="#mental-arithmetic-game">Leicht</a> <a class="btnStart"
-					data-level="multiplication-medium" href="#mental-arithmetic-game">Mittel</a>
-				<a class="btnStart" data-level="multiplication-hard"
-					href="#mental-arithmetic-game">Schwer</a>
+				<div class="opHero" aria-hidden="true">&times;</div>
+				<div class="levels">
+					<a class="btnStart level" data-level="multiplication-easy" href="#mental-arithmetic-game">
+						<span class="pips" data-n="1"><i></i><i></i><i></i></span><span class="levelName">Leicht</span><span class="levelMeta">Faktoren von 2 bis 5</span></a>
+					<a class="btnStart level" data-level="multiplication-medium" href="#mental-arithmetic-game">
+						<span class="pips" data-n="2"><i></i><i></i><i></i></span><span class="levelName">Mittel</span><span class="levelMeta">Faktoren von 2 bis 9</span></a>
+					<a class="btnStart level" data-level="multiplication-hard" href="#mental-arithmetic-game">
+						<span class="pips" data-n="3"><i></i><i></i><i></i></span><span class="levelName">Schwer</span><span class="levelMeta">Faktoren von 5 bis 20</span></a>
+				</div>
 			</div>
 		</div>
 
-		<div id="division-choose-level" class="page">
+		<div id="division-choose-level" class="page" data-tone="amber">
 			<header>
-				<button class="back"></button>
-				<h1>Division: Level wählen</h1>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+				<h1>Division</h1>
 			</header>
 			<div class="center">
-				<a class="btnStart" data-level="division-easy"
-					href="#mental-arithmetic-game">Leicht</a> <a class="btnStart"
-					data-level="division-medium" href="#mental-arithmetic-game">Mittel</a>
-				<a class="btnStart" data-level="division-hard"
-					href="#mental-arithmetic-game">Schwer</a>
+				<div class="opHero" aria-hidden="true">&divide;</div>
+				<div class="levels">
+					<a class="btnStart level" data-level="division-easy" href="#mental-arithmetic-game">
+						<span class="pips" data-n="1"><i></i><i></i><i></i></span><span class="levelName">Leicht</span><span class="levelMeta">Bis 30, geteilt durch 2 bis 5</span></a>
+					<a class="btnStart level" data-level="division-medium" href="#mental-arithmetic-game">
+						<span class="pips" data-n="2"><i></i><i></i><i></i></span><span class="levelName">Mittel</span><span class="levelMeta">Bis 100, geteilt durch 2 bis 9</span></a>
+					<a class="btnStart level" data-level="division-hard" href="#mental-arithmetic-game">
+						<span class="pips" data-n="3"><i></i><i></i><i></i></span><span class="levelName">Schwer</span><span class="levelMeta">Bis 1000, geteilt durch 2 bis 20</span></a>
+				</div>
 			</div>
 		</div>
 
-		<div id="multiplication-division-choose-level" class="page">
+		<div id="multiplication-division-choose-level" class="page" data-tone="amber">
 			<header>
-				<button class="back"></button>
-				<h1>Multiplikation / Division: Level wählen</h1>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+				<h1>Mal und Geteilt</h1>
 			</header>
 			<div class="center">
-				<a class="btnStart" data-level="multiplication-division-easy"
-					href="#mental-arithmetic-game">Leicht</a> <a class="btnStart"
-					data-level="multiplication-division-medium"
-					href="#mental-arithmetic-game">Mittel</a> <a class="btnStart"
-					data-level="multiplication-division-hard"
-					href="#mental-arithmetic-game">Schwer</a>
+				<div class="opHero" aria-hidden="true">&times;&#8202;&divide;</div>
+				<div class="levels">
+					<a class="btnStart level" data-level="multiplication-division-easy" href="#mental-arithmetic-game">
+						<span class="pips" data-n="1"><i></i><i></i><i></i></span><span class="levelName">Leicht</span><span class="levelMeta">Kleine Faktoren, bis 30</span></a>
+					<a class="btnStart level" data-level="multiplication-division-medium" href="#mental-arithmetic-game">
+						<span class="pips" data-n="2"><i></i><i></i><i></i></span><span class="levelName">Mittel</span><span class="levelMeta">Einmaleins, bis 100</span></a>
+					<a class="btnStart level" data-level="multiplication-division-hard" href="#mental-arithmetic-game">
+						<span class="pips" data-n="3"><i></i><i></i><i></i></span><span class="levelName">Schwer</span><span class="levelMeta">Großes Einmaleins, bis 1000</span></a>
+				</div>
 			</div>
 		</div>
 
-		<div id="mixed-choose-level" class="page">
+		<div id="mixed-choose-level" class="page" data-tone="amber">
 			<header>
-				<button class="back"></button>
-				<h1>Gemischt: Level wählen</h1>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+				<h1>Gemischt</h1>
 			</header>
 			<div class="center">
-				<a class="btnStart" data-level="mixed-easy"
-					href="#mental-arithmetic-game">Leicht</a> <a class="btnStart"
-					data-level="mixed-medium" href="#mental-arithmetic-game">Mittel</a>
-				<a class="btnStart" data-level="mixed-hard"
-					href="#mental-arithmetic-game">Schwer</a>
+				<div class="opHero" aria-hidden="true">+&#8202;&minus;&#8202;&times;&#8202;&divide;</div>
+				<div class="levels">
+					<a class="btnStart level" data-level="mixed-easy" href="#mental-arithmetic-game">
+						<span class="pips" data-n="1"><i></i><i></i><i></i></span><span class="levelName">Leicht</span><span class="levelMeta">Alle Rechenarten, kleine Zahlen</span></a>
+					<a class="btnStart level" data-level="mixed-medium" href="#mental-arithmetic-game">
+						<span class="pips" data-n="2"><i></i><i></i><i></i></span><span class="levelName">Mittel</span><span class="levelMeta">Alle Rechenarten, bis 100</span></a>
+					<a class="btnStart level" data-level="mixed-hard" href="#mental-arithmetic-game">
+						<span class="pips" data-n="3"><i></i><i></i><i></i></span><span class="levelName">Schwer</span><span class="levelMeta">Alle Rechenarten, große Zahlen</span></a>
+				</div>
 			</div>
 		</div>
 
 		<div id="mental-arithmetic-game" class="page numberGame"
-			data-prevent-initial-display>
-			<header class="iphone-only">
-				<button class="back"></button>
-				<h1></h1>
+			data-prevent-initial-display data-tone="amber">
+			<header class="gameBar">
+				<button class="back" aria-label="Spiel abbrechen"><svg class="i"><use href="#i-x"/></svg></button>
+				<div class="progress" aria-hidden="true"><i></i></div>
+				<span class="counter"></span>
 			</header>
-			<table>
-				<tr class="task">
-					<td colspan="3"></td>
-				</tr>
-				<tr class="answerWrapper simple">
-					<td class="answer" colspan="3"></td>
-				</tr>
-				<tr class="answerWrapper auditive">
-					<td class="answer" colspan="2"></td>
-					<td class="playAgainBtn icon"></td>
-				</tr>
-				<tr>
-					<td class="numBtn" data-number="7">7</td>
-					<td class="numBtn" data-number="8">8</td>
-					<td class="numBtn" data-number="9">9</td>
-				</tr>
-				<tr>
-					<td class="numBtn" data-number="4">4</td>
-					<td class="numBtn" data-number="5">5</td>
-					<td class="numBtn" data-number="6">6</td>
-				</tr>
-				<tr>
-					<td class="numBtn" data-number="1">1</td>
-					<td class="numBtn" data-number="2">2</td>
-					<td class="numBtn" data-number="3">3</td>
-				</tr>
-				<tr>
-					<td colspan="2" class="numBtn" data-number="0">0</td>
-					<td class="clearBtn">C</td>
-				</tr>
-			</table>
-		</div>
-		
-		<div id="see-and-speak-menu" class="page">
-			<header>
-				<button class="back"></button>
-				<h1>Sehen &amp; Sprechen</h1>
-			</header>
-			<div class="center">
-				Bei diesem Spiel musst du die gezeigten Zahlen in "zehneins"-Sprechweise
-				oder traditionell verdreht aussprechen.
-				<br>
-				
-				<section class='options'>
-				
-					<button class="start">Start</button>				
-					
-					<h2>Stelligkeit</h2>
-					<div class="controlGroup">
-						<div class="field">
-							<input type="radio" name="arity" id="arity2" value="2">
-							<label for="arity2"> 2</label>
-						</div>
-						<div class="field">
-							<input type="radio" name="arity" id="arity3" value="3">
-							<label for="arity3"> 3</label>
-						</div>				
-					</div>
-					
-					<h2>Anzahl Aufgaben</h2>
-					<div class="controlGroup">
-						<div class="field">
-							<input type="radio" name="numTasks" id="see-and-speak-numTasks-5" value="5">
-							<label for="see-and-speak-numTasks-5"> 5</label>
-						</div>
-						<div class="field">
-							<input type="radio" name="numTasks" id="see-and-speak-numTasks-10" value="10">
-							<label for="see-and-speak-numTasks-10"> 10</label>
-						</div>
-						<div class="field">
-							<input type="radio" name="numTasks" id="see-and-speak-numTasks-20" value="20">
-							<label for="see-and-speak-numTasks-20"> 20</label>
-						</div>					
-					</div>
-					
-					<h2>Sprechweise</h2>
-					<div class="controlGroup">
-						<div class="field">
-							<input type="radio" name="twistedSpeechMode" id="seeAndSpeak-zehneins" value="zehneins"> 
-								<label for="seeAndSpeak-zehneins"> zehneins</label>
-						</div>					
-						<div class="field">
-							<input type="radio" name="twistedSpeechMode"
-								id="seeAndSpeak-traditionellVerdreht" value="traditionellVerdreht">
-							<label for="seeAndSpeak-traditionellVerdreht">
-							traditionell verdreht
-													
-							</label>				
-						</div>
-					</div>
-					
-					<br>
-					<br>
-					<div class="field">
-						<input type="checkbox" name="debugModeEnabled"
-							id="seeAndSpeak-debugModeEnabled" value="true">
-						<label for="seeAndSpeak-debugModeEnabled"> Debug-Modus
-						<span class='control'></span>
-						</label>				
-					</div>
-				
-				</section>
-				
+			<section class="board">
+				<div class="task"></div>
+				<div class="answerWrapper simple">
+					<div class="answer" aria-live="polite"></div>
+				</div>
+				<div class="answerWrapper auditive">
+					<div class="answer" aria-live="polite"></div>
+					<button class="playAgainBtn" aria-label="Nochmal anhören"><svg class="i"><use href="#i-speaker"/></svg></button>
+				</div>
+				<p class="boardHint">Tippe das Ergebnis ein.</p>
+			</section>
+			<div class="keypad">
+				<button class="numBtn" data-number="7">7</button>
+				<button class="numBtn" data-number="8">8</button>
+				<button class="numBtn" data-number="9">9</button>
+				<button class="numBtn" data-number="4">4</button>
+				<button class="numBtn" data-number="5">5</button>
+				<button class="numBtn" data-number="6">6</button>
+				<button class="numBtn" data-number="1">1</button>
+				<button class="numBtn" data-number="2">2</button>
+				<button class="numBtn" data-number="3">3</button>
+				<button class="numBtn zero" data-number="0">0</button>
+				<button class="clearBtn" aria-label="Eingabe löschen">C</button>
 			</div>
 		</div>
 
-		<div id="see-and-speak-game" class="page" data-prevent-initial-display>
-			<header class="iphone-only">
-				<button class="back"></button>
-				<h1></h1>
+		<div id="see-and-speak-menu" class="page" data-tone="violet">
+			<header>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+				<h1>Sehen &amp; Sprechen</h1>
 			</header>
 			<div class="center">
-				<div class="task answer"></div>
+				<p class="intro">Die App zeigt eine Zahl. Sprich sie laut aus, in der gewählten Sprechweise.</p>
+
+				<!-- own form, so the radios do not share their group with the settings page -->
+				<form class='options' onsubmit="return false">
+
+					<h2 class="eyebrow">Stellen</h2>
+					<div class="controlGroup segmented">
+						<div class="field">
+							<input type="radio" name="arity" id="arity2" value="2">
+							<label for="arity2">Zweistellig</label>
+						</div>
+						<div class="field">
+							<input type="radio" name="arity" id="arity3" value="3">
+							<label for="arity3">Dreistellig</label>
+						</div>
+					</div>
+
+					<h2 class="eyebrow">Anzahl Aufgaben</h2>
+					<div class="controlGroup segmented">
+						<div class="field">
+							<input type="radio" name="numTasks" id="see-and-speak-numTasks-5" value="5">
+							<label for="see-and-speak-numTasks-5">5</label>
+						</div>
+						<div class="field">
+							<input type="radio" name="numTasks" id="see-and-speak-numTasks-10" value="10">
+							<label for="see-and-speak-numTasks-10">10</label>
+						</div>
+						<div class="field">
+							<input type="radio" name="numTasks" id="see-and-speak-numTasks-20" value="20">
+							<label for="see-and-speak-numTasks-20">20</label>
+						</div>
+					</div>
+
+					<h2 class="eyebrow">Sprechweise</h2>
+					<div class="controlGroup segmented">
+						<div class="field">
+							<input type="radio" name="twistedSpeechMode" id="seeAndSpeak-zehneins" value="zehneins">
+							<label for="seeAndSpeak-zehneins">zehneins</label>
+						</div>
+						<div class="field">
+							<input type="radio" name="twistedSpeechMode"
+								id="seeAndSpeak-traditionellVerdreht" value="traditionellVerdreht">
+							<label for="seeAndSpeak-traditionellVerdreht">traditionell</label>
+						</div>
+					</div>
+
+					<div class="controlGroup card">
+						<div class="field switchRow">
+							<input type="checkbox" name="debugModeEnabled"
+								id="seeAndSpeak-debugModeEnabled" value="true">
+							<label for="seeAndSpeak-debugModeEnabled"><span>Debug-Modus<small>Zeigt, was die Spracherkennung verstanden hat.</small></span>
+							<span class='control'></span>
+							</label>
+						</div>
+					</div>
+
+					<button type="button" class="start primary"><svg class="i"><use href="#i-mic"/></svg>Spiel starten</button>
+
+				</form>
+
+			</div>
+		</div>
+
+		<div id="see-and-speak-game" class="page" data-prevent-initial-display data-tone="violet">
+			<header class="gameBar">
+				<button class="back" aria-label="Spiel abbrechen"><svg class="i"><use href="#i-x"/></svg></button>
+				<div class="progress" aria-hidden="true"><i></i></div>
+				<span class="counter"></span>
+			</header>
+			<div class="center">
+				<div class="board">
+					<div class="task answer"></div>
+				</div>
 				<div class='debugOutput'></div>
-				<button class="microphone">&nbsp;</button>
+				<div class="micArea">
+					<button class="microphone" aria-label="Mikrofon ein- oder ausschalten"><svg class="i"><use href="#i-mic"/></svg></button>
+					<p class="micHint"></p>
+				</div>
 			</div>
 		</div>
 
 		<div id="settings" class="page">
 			<header>
-				<button class="back"></button>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
 				<h1>Einstellungen</h1>
 			</header>
 			<div class="center">
-				<h2>Sprechgeschwindigkeit</h2>
-				<div class="controlGroup">
+
+				<h2 class="eyebrow">Sprechweise</h2>
+				<div class="controlGroup chips">
+					<div class="field">
+						<input type="radio" name="twistedSpeechMode" id="zehneins" value="zehneins">
+						<label for="zehneins">zehneins</label>
+					</div>
+					<div class="field">
+						<input type="radio" name="twistedSpeechMode" id="zwanzigeins" value="zwanzigeins">
+						<label for="zwanzigeins">zwanzigeins</label>
+					</div>
+					<div class="field">
+						<input type="radio" name="twistedSpeechMode" id="traditionellVerdreht" value="traditionellVerdreht">
+						<label for="traditionellVerdreht">traditionell verdreht</label>
+					</div>
+					<div class="field">
+						<input type="radio" name="twistedSpeechMode" id="zehneinsEndnull" value="zehneinsEndnull">
+						<label for="zehneinsEndnull">zehneins (endnull)</label>
+					</div>
+					<div class="field">
+						<input type="radio" name="twistedSpeechMode" id="zwanzigeinsEndnull" value="zwanzigeinsEndnull">
+						<label for="zwanzigeinsEndnull">zwanzigeins (endnull)</label>
+					</div>
+				</div>
+
+				<h2 class="eyebrow">Sprechgeschwindigkeit</h2>
+				<div class="controlGroup segmented dense">
 					<div class="field">
 						<input type="radio" name="speechRate" id="rate70" value="0.7">
-						<label for="rate70"> 70%</label>
+						<label for="rate70">70</label>
 					</div>
 					<div class="field">
 						<input type="radio" name="speechRate" id="rate80" value="0.8">
-						<label for="rate80"> 80%</label>
+						<label for="rate80">80</label>
 					</div>
 					<div class="field">
 						<input type="radio" name="speechRate" id="rate90" value="0.9">
-						<label for="rate90"> 90%</label>
+						<label for="rate90">90</label>
 					</div>
 					<div class="field">
 						<input type="radio" name="speechRate" id="rate100" value="1">
-						<label for="rate100"> 100%</label>
+						<label for="rate100">100</label>
 					</div>
 					<div class="field">
 						<input type="radio" name="speechRate" id="rate110" value="1.1">
-						<label for="rate110"> 110%</label>
+						<label for="rate110">110</label>
 					</div>
 					<div class="field">
 						<input type="radio" name="speechRate" id="rate120" value="1.2">
-						<label for="rate120"> 120%</label>
+						<label for="rate120">120</label>
 					</div>
 					<div class="field">
 						<input type="radio" name="speechRate" id="rate130" value="1.3">
-						<label for="rate130"> 130%</label>
+						<label for="rate130">130</label>
+					</div>
+				</div>
+				<p class="caption">Prozent der normalen Geschwindigkeit</p>
+
+				<h2 class="eyebrow">Stimme</h2>
+				<div class="controlGroup segmented">
+					<div class="field">
+						<input type="radio" name="voice" id="voice-recorded" value="recorded">
+						<label for="voice-recorded">Aufnahme</label>
+					</div>
+					<div class="field">
+						<input type="radio" name="voice" id="voice-device" value="device">
+						<label for="voice-device">Gerätestimme</label>
+					</div>
+				</div>
+				<p class="caption">
+					Die Aufnahme klingt auf jedem Gerät gleich und spricht alle Sprechweisen.
+					Sie wird nach und nach auf dem Gerät gespeichert und funktioniert dann auch offline.
+				</p>
+				<div class="voiceActions">
+					<button type="button" id="preview-voice" class="secondary"><svg class="i"><use href="#i-speaker"/></svg>Anhören</button>
+				</div>
+				<div class='audioFilesDownloadedInfo'></div>
+
+				<h2 class="eyebrow">Stil</h2>
+				<div class="controlGroup segmented">
+					<div class="field">
+						<input type="radio" name="look" id="look-heft" value="heft">
+						<label for="look-heft">Rechenheft</label>
+					</div>
+					<div class="field">
+						<input type="radio" name="look" id="look-plakat" value="plakat">
+						<label for="look-plakat">Plakat</label>
+					</div>
+					<div class="field">
+						<input type="radio" name="look" id="look-knete" value="knete">
+						<label for="look-knete">Knete</label>
 					</div>
 				</div>
 
-				<h2>Sprechweise</h2>
-				<div class="controlGroup">
-					<div class="field">
-						<input type="radio" name="twistedSpeechMode" id="zehneins"
-							value="zehneins"> <label for="zehneins"> zehneins</label>
-					</div>
-					<div class="field">
-						<input type="radio" name="twistedSpeechMode" id="zwanzigeins"
-							value="zwanzigeins"> <label for="zwanzigeins">
-							zwanzigeins</label>
-					</div>
-					<div class="field">
-						<input type="radio" name="twistedSpeechMode"
-							id="traditionellVerdreht" value="traditionellVerdreht"> <label
-							for="traditionellVerdreht"> traditionell verdreht</label>
-					</div>
-					<div class="field">
-						<input type="radio" name="twistedSpeechMode" id="zehneinsEndnull"
-							value="zehneinsEndnull"> <label for="zehneinsEndnull">
-							zehneins (endnull)</label>
-					</div>
-					<div class="field">
-						<input type="radio" name="twistedSpeechMode"
-							id="zwanzigeinsEndnull" value="zwanzigeinsEndnull"> <label
-							for="zwanzigeinsEndnull"> zwanzigeins (endnull)</label>
-					</div>
-				</div>
-
-				<h2>Profil</h2>
-				<div class="controlGroup">
-					<div class="field profileEnabled">
-						<input type="checkbox" name="profileEnabled" id="profileEnabled">
-						<label for="profileEnabled"> Profil aktiv <span
-							class='control'></span></label>
-					</div>
-					<div class="field display-flex">
-						<input type="text" name="profileName" id="profileName"> <label
-							for="profileName">Profil&#8209;Name</label>
-					</div>
-				</div>
-
-				<h2>Darstellung</h2>
-				<div class="controlGroup">
+				<h2 class="eyebrow">Darstellung</h2>
+				<div class="controlGroup segmented">
 					<div class="field">
 						<input type="radio" name="theme" id="device" value="device">
-						<label for="device"> Geräte-Design</label>
+						<label for="device">Wie Gerät</label>
 					</div>
 					<div class="field">
 						<input type="radio" name="theme" id="light" value="light">
-						<label for="light"> hell</label>
+						<label for="light">Hell</label>
 					</div>
 					<div class="field">
-						<input type="radio" name="theme" id="dark" value="dark"> <label
-							for="dark"> dunkel</label>
+						<input type="radio" name="theme" id="dark" value="dark">
+						<label for="dark">Dunkel</label>
 					</div>
 				</div>
 
-				<h2>Schnellzugriff Sprechweisen-Wechsel</h2>
-				<div class="controlGroup">
-					<div class="field">
-						<input type="checkbox" name="quickAccessZehneinsEnabled"
-							id="quickAccessZehneinsEnabled"> <label
-							for="quickAccessZehneinsEnabled"> zehneins <span
-							class='control'></span></label>
+				<h2 class="eyebrow">Profil</h2>
+				<div class="controlGroup card">
+					<div class="field switchRow profileEnabled">
+						<input type="checkbox" name="profileEnabled" id="profileEnabled">
+						<label for="profileEnabled"><span>Profil verwenden<small>Spielstände werden mit deinem Namen gespeichert.</small></span> <span class='control'></span></label>
 					</div>
-					<div class="field">
-						<input type="checkbox" name="quickAccessZwanzigeinsEnabled"
-							id="quickAccessZwanzigeinsEnabled"> <label
-							for="quickAccessZwanzigeinsEnabled"> zwanzigeins <span
-							class='control'></span></label>
-					</div>
-					<div class="field">
-						<input type="checkbox"
-							name="quickAccessTraditionellVerdrehtEnabled"
-							id="quickAccessTraditonellVerdrehtEnabled"> <label
-							for="quickAccessTraditonellVerdrehtEnabled"> traditionell
-							verdreht <span class='control'></span>
-						</label>
-					</div>
-					<div class="field">
-						<input type="checkbox" name="quickAccessZehneinsEndnullEnabled"
-							id="quickAccessZehneinsEndnullEnabled"> <label
-							for="quickAccessZehneinsEndnullEnabled"> zehneins
-							(endnull) <span class='control'></span>
-						</label>
-					</div>
-					<div class="field">
-						<input type="checkbox" name="quickAccessZwanzigeinsEndnullEnabled"
-							id="quickAccessZwanzigeinsEndnullEnabled"> <label
-							for="quickAccessZwanzigeinsEndnullEnabled"> zwanzigeins
-							(endnull) <span class='control'></span>
-						</label>
+					<div class="field textRow">
+						<label for="profileName">Name</label>
+						<input type="text" name="profileName" id="profileName" placeholder="z. B. Lena" autocomplete="off">
 					</div>
 				</div>
-				
-				<h2>Experiment-Modus</h2>
-				
-				<div>
-					<input type="checkbox" name="experimentModeEnabled"
-						id="experimentModeEnabled"> <label
-						for="experimentModeEnabled"> Experiment-Modus aktiv <span class='control'></span>
-					</label>
-					<div class='audioFilesDownloadedInfo'></div>
+
+				<h2 class="eyebrow">Sprechweisen in den Spielmenüs</h2>
+				<div class="controlGroup card">
+					<div class="field switchRow">
+						<input type="checkbox" name="quickAccessZehneinsEnabled" id="quickAccessZehneinsEnabled">
+						<label for="quickAccessZehneinsEnabled">zehneins <span class='control'></span></label>
+					</div>
+					<div class="field switchRow">
+						<input type="checkbox" name="quickAccessZwanzigeinsEnabled" id="quickAccessZwanzigeinsEnabled">
+						<label for="quickAccessZwanzigeinsEnabled">zwanzigeins <span class='control'></span></label>
+					</div>
+					<div class="field switchRow">
+						<input type="checkbox" name="quickAccessTraditionellVerdrehtEnabled" id="quickAccessTraditonellVerdrehtEnabled">
+						<label for="quickAccessTraditonellVerdrehtEnabled">traditionell verdreht <span class='control'></span></label>
+					</div>
+					<div class="field switchRow">
+						<input type="checkbox" name="quickAccessZehneinsEndnullEnabled" id="quickAccessZehneinsEndnullEnabled">
+						<label for="quickAccessZehneinsEndnullEnabled">zehneins (endnull) <span class='control'></span></label>
+					</div>
+					<div class="field switchRow">
+						<input type="checkbox" name="quickAccessZwanzigeinsEndnullEnabled" id="quickAccessZwanzigeinsEndnullEnabled">
+						<label for="quickAccessZwanzigeinsEndnullEnabled">zwanzigeins (endnull) <span class='control'></span></label>
+					</div>
 				</div>
-				<p>
-					Im Experiment-Modus werden im Spiel <i>Hören und Schreiben</i> zur Sprachausgabe der Zahlen 1 bis 100 Audio-Dateien abgespielt
-					anstatt die Sprachsynthese des Geräts zu verwenden um gerätespezifische Unterschiede zu vermeiden.
-					In diesem Modus sind nur die Sprach-Modi <i>zehneins</i> und <i>traditionell verdreht</i> in der Sprechgeschwindigkeit <i>100%</i> verfügbar.
-					Es werden ca. 2 MB an Audio-Dateien heruntergeladen und im Cache-Speicher vorgehalten. 					
-				</p>
-				<h2>Einwilligung widerrufen und gespeicherte Daten löschen</h2>
-				<button id='delete-all-data'>Alle gespeicherten Daten
-					löschen</button>
-					
+
+				<h2 class="eyebrow">Daten</h2>
+				<button id='delete-all-data' class="danger"><svg class="i"><use href="#i-trash"/></svg>Alle Daten löschen</button>
+				<p class="caption">Widerruft deine Einwilligung und löscht Einstellungen, Level und Statistiken auf diesem Gerät.</p>
+
 				<div id="buildVersion"></div>
-				
-				<section class='downloadProgress'></section>
+
 			</div>
 		</div>
 
 		<div id="statistics" class="page">
 			<header>
-				<button class="back"></button>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
 				<h1>Statistik</h1>
 			</header>
 			<div class="center">
-
-				<a href='#statistics-listen-and-write'>Hören &amp; Schreiben</a>
-				<a href='#statistics-see-and-speak'>Sehen &amp; Sprechen</a>
-				<a href='#statistics-mental-arithmetic'>Kopfrechnen</a>
+				<p class="intro">Deine Ergebnisse, getrennt nach Spiel und Level.</p>
+				<nav class="gameCards">
+					<a href='#statistics-listen-and-write' class="gameCard" data-tone="green">
+						<span class="tile"><svg class="i"><use href="#i-ear"/></svg></span>
+						<span class="cardText"><b>Hören &amp; Schreiben</b></span>
+						<svg class="i chevron"><use href="#i-chevron-right"/></svg>
+					</a>
+					<a href='#statistics-see-and-speak' class="gameCard" data-tone="violet">
+						<span class="tile"><svg class="i"><use href="#i-mic"/></svg></span>
+						<span class="cardText"><b>Sehen &amp; Sprechen</b></span>
+						<svg class="i chevron"><use href="#i-chevron-right"/></svg>
+					</a>
+					<a href='#statistics-mental-arithmetic' class="gameCard" data-tone="amber">
+						<span class="tile"><svg class="i"><use href="#i-calc"/></svg></span>
+						<span class="cardText"><b>Kopfrechnen</b></span>
+						<svg class="i chevron"><use href="#i-chevron-right"/></svg>
+					</a>
+				</nav>
 			</div>
 		</div>
 
-		<div id="statistics-listen-and-write" class="page statisticsPage">
+		<div id="statistics-listen-and-write" class="page statisticsPage" data-tone="green">
 			<header>
-				<button class="back"></button>
-				<h1>Statistik: Hören &amp; Schreiben</h1>
-				<button class="clear"></button>
-				<button class="download"></button>
-				<!--                 <button class="share"></button> -->
-			</header>
-			<div class="center"></div>
-		</div>
-		
-		<div id="statistics-see-and-speak" class="page statisticsPage">
-			<header>
-				<button class="back"></button>
-				<h1>Statistik: Sehen &amp; Sprechen</h1>
-				<button class="clear"></button>
-				<button class="download"></button>
-				<!--                 <button class="share"></button> -->
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+				<h1>Hören &amp; Schreiben</h1>
+				<button class="download" aria-label="Als CSV herunterladen" title="Als CSV herunterladen"><svg class="i"><use href="#i-download"/></svg></button>
+				<button class="clear" aria-label="Statistik löschen" title="Statistik löschen"><svg class="i"><use href="#i-trash"/></svg></button>
 			</header>
 			<div class="center"></div>
 		</div>
 
-		<div id="statistics-mental-arithmetic" class="page statisticsPage">
+		<div id="statistics-see-and-speak" class="page statisticsPage" data-tone="violet">
 			<header>
-				<button class="back"></button>
-				<h1>Statistik: Kopfrechnen</h1>
-				<button class="clear"></button>
-				<button class="download"></button>
-				<!--                 <button class="share"></button> -->
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+				<h1>Sehen &amp; Sprechen</h1>
+				<button class="download" aria-label="Als CSV herunterladen" title="Als CSV herunterladen"><svg class="i"><use href="#i-download"/></svg></button>
+				<button class="clear" aria-label="Statistik löschen" title="Statistik löschen"><svg class="i"><use href="#i-trash"/></svg></button>
+			</header>
+			<div class="center"></div>
+		</div>
+
+		<div id="statistics-mental-arithmetic" class="page statisticsPage" data-tone="amber">
+			<header>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+				<h1>Kopfrechnen</h1>
+				<button class="download" aria-label="Als CSV herunterladen" title="Als CSV herunterladen"><svg class="i"><use href="#i-download"/></svg></button>
+				<button class="clear" aria-label="Statistik löschen" title="Statistik löschen"><svg class="i"><use href="#i-trash"/></svg></button>
 			</header>
 			<div class="center"></div>
 		</div>
 
 		<div id="statistics-chart" class="page" data-prevent-initial-display>
 			<header>
-				<button class="back"></button>
-				<h1>Statistik:</h1>
-				<button class="delete"></button>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+				<h1>Statistik</h1>
+				<button class="delete" aria-label="Level-Statistik löschen" title="Level-Statistik löschen"><svg class="i"><use href="#i-trash"/></svg></button>
 			</header>
 			<div class="center"></div>
 		</div>
 
 		<div id="scientific-studies" class="page">
 			<header>
-				<button class="back"></button>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
 				<h1>Wissenschaftliche Studien</h1>
 			</header>
-			<div class="center">
+			<div class="center prose">
 				<p>Zwanzigeins e.V. unterstützt wissenschaftliche Untersuchungen
 					zum Thema Zahlensprechweise. Wenn Sie unsere App in Ihren
 					Forschungsarbeiten einsetzen möchten, so kontaktieren Sie uns. Wir
@@ -824,99 +888,113 @@
 				<p>Unsere App ist zur freien Verfügung. Wir freuen uns, wenn
 					unsere App für wissenschaftliche Untersuchungen zum Thema
 					Zahlensprechweise genutzt wird.</p>
-				<p>
-					Kontakt: <a href="mailto:info@zwanzigeins.jetzt">info@zwanzigeins.jetzt</a>
-				</p>
+				<p>Die Ergebnisse jedes Spiels lassen sich unter <b>Statistik</b> als CSV-Datei exportieren.</p>
+				<a class="mailCta" href="mailto:info@zwanzigeins.jetzt">info@zwanzigeins.jetzt</a>
 			</div>
 		</div>
 
 		<div id="consent" class="page">
-			<header>
-				<img src="img/logo-icon-with-text.svg">
-			</header>
-			<div class="center vcenter">
+			<div class="center">
+				<div class="consentInner">
+					<img class="consentMark" src="img/favicon/zwanzigeins-favicon-rounded.svg" alt="">
+					<h1>Willkommen bei zwanzig<b>eins</b></h1>
+					<p>Die App speichert Einstellungen, Spielergebnisse und Programmdateien auf deinem Gerät.
+						Nach §&nbsp;25 TDDDG brauchen wir dafür deine Einwilligung.</p>
+					<p class="caption">Du kannst sie jederzeit unter <b>Einstellungen</b> widerrufen. Dabei werden alle gespeicherten Daten gelöscht.</p>
 
-				<div>
-					<h1>Einwilligung erforderlich</h1>
-					<p>Diese Anwendung speichert Einstellungen, Spiel-Statistiken
-						und Programm-Ressourcen auf deinem Gerät.</p>
-					<p>Gemäß §25 TTDSG ist hierfür deine Einwilligung erforderlich.
-					</p>
-					<p>
-						Du kannst diese Einwilligung und alle gespeicherten Daten
-						jederzeit im Hauptmenü unter <b>Einstellungen</b> widerrufen bzw.
-						löschen.
-					</p>
-
-					<a id="give-consent" href="#main-menu">Ich willige ein.</a>
+					<a id="give-consent" class="primary" href="#main-menu">Einwilligen und loslegen</a>
 				</div>
 			</div>
 		</div>
 
 		<div id="manual" class="page">
 			<header>
-				<button class="back"></button>
+				<button class="back" aria-label="Zurück"><svg class="i"><use href="#i-chevron-left"/></svg></button>
 				<h1>Anleitung</h1>
 			</header>
-			<div class="center" id="manualContent"></div>			
-		</div>
-
-		<div class="dialog overlayDialog page">
-			<!-- class="showing" -->
-			<div class="vcenter">
-				<div>
-					Deine Zeit<br>
-					<span id="lastGameTime"></span> min <br> <span id="numErrors"></span>
-					Fehler
-				</div>
-			</div>
+			<div class="center" id="manualContent"></div>
 		</div>
 
 		<div id="reloadForUpdate">
-			<button>Update installiert, bitte neu laden</button>
+			<button><svg class="i"><use href="#i-refresh"/></svg>Neue Version installiert – jetzt neu laden</button>
 		</div>
 
 	</div>
 
+	<dialog id="results" class="sheet" aria-labelledby="resultsTitle">
+		<canvas class="confetti" aria-hidden="true"></canvas>
+		<div class="resultsBody">
+			<div class="stars" aria-hidden="true">
+				<svg class="i star"><use href="#i-star"/></svg>
+				<svg class="i star"><use href="#i-star"/></svg>
+				<svg class="i star"><use href="#i-star"/></svg>
+			</div>
+			<h2 id="resultsTitle"></h2>
+			<p class="resultsLevel"></p>
+			<p class="resultsBadge" hidden>Neue Bestzeit</p>
+			<dl class="resultsStats">
+				<div><dt>Zeit</dt><dd id="lastGameTime"></dd></div>
+				<div><dt>Fehler</dt><dd id="numErrors"></dd></div>
+				<div><dt>pro Aufgabe</dt><dd class="perTask"></dd></div>
+			</dl>
+			<div class="resultsActions">
+				<button class="primary again" autofocus><svg class="i"><use href="#i-refresh"/></svg>Nochmal spielen</button>
+				<button class="done">Fertig</button>
+			</div>
+		</div>
+	</dialog>
+
+	<dialog id="confirm" class="sheet small" aria-labelledby="confirmTitle">
+		<form method="dialog">
+			<h2 id="confirmTitle"></h2>
+			<p class="confirmMessage"></p>
+			<div class="resultsActions">
+				<button value="ok" class="primary confirmOk"></button>
+				<button value="cancel" class="confirmCancel">Abbrechen</button>
+			</div>
+		</form>
+	</dialog>
+
+	<div id="toast" role="status" aria-live="polite"></div>
+
 	<div id="speechModeQuickAccess">
 		<!-- prepared element for dynamic adding to game-settings-pages -->
 
-		<h2>Sprechweise</h2>
+		<h2 class="eyebrow">Sprechweise</h2>
 
-		<div class="controlGroup">
+		<!-- own form, so the radios do not share their group with the settings page -->
+		<form class="controlGroup chips" onsubmit="return false">
 			<div class="field">
 				<input type="radio" name="twistedSpeechMode"
 					id="zehneinsQuickAccess" value="zehneins"> <label
-					for="zehneinsQuickAccess"> zehneins</label>
+					for="zehneinsQuickAccess">zehneins</label>
 			</div>
 			<div class="field">
 				<input type="radio" name="twistedSpeechMode"
 					id="zwanzigeinsQuickAccess" value="zwanzigeins"> <label
-					for="zwanzigeinsQuickAccess"> zwanzigeins</label>
+					for="zwanzigeinsQuickAccess">zwanzigeins</label>
 			</div>
 			<div class="field">
 				<input type="radio" name="twistedSpeechMode"
 					id="traditionellVerdrehtQuickAccess" value="traditionellVerdreht">
-				<label for="traditionellVerdrehtQuickAccess"> traditionell
-					verdreht</label>
+				<label for="traditionellVerdrehtQuickAccess">traditionell verdreht</label>
 			</div>
 			<div class="field">
 				<input type="radio" name="twistedSpeechMode"
 					id="zehneinsEndnullQuickAccess" value="zehneinsEndnull"> <label
-					for="zehneinsEndnullQuickAccess"> zehneins (endnull)</label>
+					for="zehneinsEndnullQuickAccess">zehneins (endnull)</label>
 			</div>
 			<div class="field">
 				<input type="radio" name="twistedSpeechMode"
 					id="zwanzigeinsEndnullQuickAccess" value="zwanzigeinsEndnull">
-				<label for="zwanzigeinsEndnullQuickAccess"> zwanzigeins
-					(endnull)</label>
+				<label for="zwanzigeinsEndnullQuickAccess">zwanzigeins (endnull)</label>
 			</div>
-		</div>
+		</form>
 
 	</div>
 
 	<script src="js/zwanzigeins-app.js" type="module"></script>
 	<script src="js/lib/ua-parser.pack.js"></script>
-	
+
 </body>
 </html>
