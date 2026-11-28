@@ -1,4 +1,5 @@
 import Letterizer from "./letterizer.js";
+import VoiceCatalog from "./voice-catalog.js";
 
 let letterizer = new Letterizer();
 
@@ -27,7 +28,7 @@ let maxMeasurementsCount;
 let numbersForReading;
 
 let versionDiv = document.createElement('div');
-versionDiv.innerHTML = '<br><br>Version 2024-04-08';
+versionDiv.innerHTML = '<br><br>Version 2026-11-27 (Stimme Tarvi 4)';
 document.body.appendChild(versionDiv);
 
 let speechRate;
@@ -174,89 +175,76 @@ function playSound(number, traditionellVerdrehtEnabled, finishedHandler) {
 	}
 }
 
+/**
+ * Plays the recorded phrases of a number back to back.
+ */
 function playAudioFile(number, traditionellVerdrehtEnabled, finishedHandler) {
-
-	let audioBuffer;
-	
-	if (number < 10) {
-		number = '00' + number;
-	}
-	else if (number < 100) {
-		number = '0' + number;
-	}
 
 	let key = '_' + number;
 
-	if (traditionellVerdrehtEnabled) {
-		audioBuffer = audioBuffersTV[key];
-	}
-	else {
-		audioBuffer = audioBuffersZE[key];
-	}
+	let audioBuffers = traditionellVerdrehtEnabled ? audioBuffersTV[key] : audioBuffersZE[key];
 
-	let sourceNode = audioContext.createBufferSource();
-	sourceNode.buffer = audioBuffer;
+	let startTime = audioContext.currentTime + 0.02;
 
-	sourceNode.connect(audioContext.destination);
+	audioBuffers.forEach((audioBuffer, i) => {
 
-	sourceNode.onended = finishedHandler;
+		let sourceNode = audioContext.createBufferSource();
+		sourceNode.buffer = audioBuffer;
+		sourceNode.connect(audioContext.destination);
 
-	sourceNode.start();
+		if (i == audioBuffers.length - 1) {
+			sourceNode.onended = finishedHandler;
+		}
 
+		sourceNode.start(startTime);
+		startTime += audioBuffer.duration + 0.04;
+	});
 }
 
+let phrasesBySpeechMode = {};
+
+/**
+ * Loads the recorded phrases (voice/tarvi-4) a number is spoken with.
+ */
 function downloadAudioFileToBuffer(number, traditionellVerdrehtEnabled, finishedHandler) {
 
-	let mp3uri = 'mp3/';
+	let speechMode = traditionellVerdrehtEnabled ? 'traditionellVerdreht' : 'zehneins';
 
-	if (location.host == 'zwanzigeins.jetzt') {
-		mp3uri = '../app/mp3/';
+	if (!phrasesBySpeechMode[speechMode]) {
+		phrasesBySpeechMode[speechMode] = VoiceCatalog.phrases(letterizer, speechMode);
 	}
 
-	if (traditionellVerdrehtEnabled) {
-		mp3uri += 'traditionell-verdreht';
-	}
-	else {
-		mp3uri += 'zehneins';
-	}
+	let text = VoiceCatalog.letterize(letterizer, number, speechMode);
+	let segments = VoiceCatalog.segment(text, phrasesBySpeechMode[speechMode]);
 
+	let uris = segments.map(segment => VoiceCatalog.uri(segment));
 
-	if (number < 10) {
-		number = '00' + number;
-	}
-	else if (number < 100) {
-		number = '0' + number;
-	}
-
-	mp3uri += '/rate-100/audio-' + number + '.mp3';
-
-	fetch(mp3uri)
+	Promise.all(uris.map(uri => fetch(uri)
 		.then(response => {
 
+			if (!response.ok) {
+				throw new Error(uri);
+			}
 			return response.arrayBuffer();
 		})
-		.then(arrayBuffer => {
+		.then(arrayBuffer => audioContext.decodeAudioData(arrayBuffer))))
+		.then(audioBuffers => {
 
-			return audioContext.decodeAudioData(arrayBuffer);
-		})
-		.then(audioBuffer => {
-			
 			let key = "_" + number;
 
 			if (traditionellVerdrehtEnabled) {
-				audioBuffersTV[key] = audioBuffer;
+				audioBuffersTV[key] = audioBuffers;
 			}
 			else {
-				audioBuffersZE[key] = audioBuffer;
+				audioBuffersZE[key] = audioBuffers;
 			}
 
 			finishedHandler();
 		})
-		.catch(() => {
-			alert('Fehler beim Herunterladen von ' + mp3uri);
+		.catch(error => {
+			alert('Fehler beim Herunterladen von ' + error.message);
 		})
 		;
-
 }
 
 

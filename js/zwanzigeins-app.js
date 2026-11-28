@@ -5,6 +5,8 @@ import Pages from './pages.js';
 import Sound from './sound.js';
 import GlobalSettings from './global-settings.js';
 import Statistics from './statistics.js';
+import HeroDemo from './hero-demo.js';
+import Ui from './ui.js';
 
 Sound.INSTANCE = new Sound();
 Pages.INSTANCE = new Pages();
@@ -58,13 +60,37 @@ Pages.INSTANCE.addBeforeOpenedHandler(pageId => {
 	}
 });
 
+new HeroDemo(document.querySelector('#main-menu .hero'));
+
+// keep the recordings of the selected speech mode on the device for offline use
+window.addEventListener('load', () => {
+
+	if (localStorage.getItem('consent-given') == 'true') {
+		GlobalSettings.INSTANCE.preloadVoice();
+	}
+});
+
+document.getElementById('preview-voice').addEventListener('click', () => {
+
+	let number = 21 + Math.floor(Math.random() * 79);
+	Sound.INSTANCE.playInteger(number % 10 == 0 ? number + 1 : number);
+});
+
+// navigating (e.g. with the back-button of the device) dismisses open dialogs
+window.addEventListener('hashchange', () => {
+
+	for (let dialog of document.querySelectorAll('dialog[open]')) {
+		dialog.close();
+	}
+});
+
 Pages.INSTANCE.handleInitialNavigation();
 
 // try to initialize sound early to prevent 
 // a delayed, half, first utterance 
 let soundWarmedUp = false;
 
-document.addEventListener('hashchange', () => {
+window.addEventListener('hashchange', () => {
 
 	if (!soundWarmedUp) {
 
@@ -114,10 +140,11 @@ giveConsentAnchor.addEventListener('click', () => {
 
 	document.documentElement.classList.remove('consent-required');
 	localStorage.setItem('consent-given', 'true');
+	GlobalSettings.INSTANCE.preloadVoice();
 });
 
 if (typeof speechSynthesis === "undefined") {
-	alert('Dieses Gerät unterstützt keine Sprachausgabe. Die App ist so nur eingeschränkt nutzbar.');
+	Ui.toast('Dieses Gerät kann keine Sprache ausgeben. Die Spiele mit vorgelesenen Zahlen funktionieren hier nicht.', 6000);
 }
 else {
 	// at app-start, the voices-list ist not always populated, 

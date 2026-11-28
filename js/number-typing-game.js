@@ -3,6 +3,7 @@ import Utils from './utils.js';
 import Sound from './sound.js';
 import Pages from './pages.js';
 import GlobalSettings from './global-settings.js';
+import Ui from './ui.js';
 
 export default class NumberTypingGame extends NumberGame {
 	
@@ -22,7 +23,7 @@ export default class NumberTypingGame extends NumberGame {
 		this.answerElem = this.gameElem.querySelector(answerElemSelector);
 		this.currentAnswer = '';
 
-		this.taskElem = this.gameElem.querySelector('.task > td');
+		this.taskElem = this.gameElem.querySelector('.task');
 		this.playAgainBtn = this.gameElem.querySelector('.playAgainBtn');
 
 		// hint: the page-dom is 'reused' among levels, so use 'setPressHandler' to
@@ -38,6 +39,8 @@ export default class NumberTypingGame extends NumberGame {
 
 			Utils.setPressHandler(numBtns[i], e => {
 				
+				Ui.haptic(6);
+
 				let numberString = e.currentTarget.dataset.number;
 				let number = parseInt(numberString);
 				this.processNumberInput(number);
@@ -48,7 +51,9 @@ export default class NumberTypingGame extends NumberGame {
 
 		Utils.setPressHandler(clearBtn, () => {
 
-			this.resetCurrentAnswer();
+			if (!this.awaitingNextTask) {
+				this.resetCurrentAnswer();
+			}
 		});
 		
 		Pages.INSTANCE.addBeforeOpenedHandler(pageId => {
@@ -77,10 +82,7 @@ export default class NumberTypingGame extends NumberGame {
 
 		// wenn die Antwort bereits korrekt ist, ignoriere sämtliche Eingaben
 		// (es läuft gerade ein Timeout, welches die nächste Runde einleitet)
-		if (this.isCurrentAnswerCorrect()) {
-			
-			super.processCorrectAnswer();
-			
+		if (this.awaitingNextTask || this.isCurrentAnswerCorrect()) {
 			return;
 		}
 
@@ -117,8 +119,56 @@ export default class NumberTypingGame extends NumberGame {
 			this.wrongAnswerOccured = true;
 			this.wrongAnswerTimeStamp = new Date();
 
-			this.numErrors++;
-			this.currentTaskNumErrors++;
+			this.registerError();
+		}
+	}
+
+	/**
+	 * Renders every digit into its own grid-cell. Newly typed digits are
+	 * appended so that only they get the entrance-animation.
+	 */
+	renderAnswer(value, previousValue) {
+
+		if (previousValue && value.startsWith(previousValue)) {
+
+			for (let digit of value.substring(previousValue.length)) {
+				this.answerElem.insertAdjacentHTML('beforeend', '<span class="digit">' + digit + '</span>');
+			}
+		}
+		else {
+			this.answerElem.innerHTML = '';
+			for (let digit of value) {
+				this.answerElem.insertAdjacentHTML('beforeend', '<span class="digit">' + digit + '</span>');
+			}
+		}
+
+		this.answerElem.setAttribute('aria-label', value);
+	}
+
+	styleWrongAnswer() {
+
+		super.styleWrongAnswer();
+
+		// restart the shake-animation on consecutive errors
+		this.answerElem.classList.remove('shake');
+		void this.answerElem.offsetWidth;
+		this.answerElem.classList.add('shake');
+	}
+
+	/**
+	 * Highlights the on-screen key that corresponds to a typed key.
+	 */
+	flashKey(selector) {
+
+		let keyElem = this.gameElem.querySelector(selector);
+
+		if (keyElem) {
+
+			keyElem.classList.add('touching');
+
+			setTimeout(() => {
+				keyElem.classList.remove('touching');
+			}, 120);
 		}
 	}
 		
@@ -131,9 +181,25 @@ export default class NumberTypingGame extends NumberGame {
 			// process keydowns only if this game is showing
 			if(location.hash == '#' + this.gamePageId) {
 
+				if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) {
+					return;
+				}
+
 				let digit = parseInt(e.key);
 				if (!isNaN(digit)) {
+					this.flashKey('.numBtn[data-number="' + digit + '"]');
 					this.processNumberInput(digit);
+				}
+				else if (e.key == 'Backspace' || e.key == 'Delete' || e.key.toLowerCase() == 'c') {
+					this.flashKey('.clearBtn');
+					if (!this.awaitingNextTask) {
+						this.resetCurrentAnswer();
+					}
+				}
+				else if (e.key == ' ' && this.playAgainBtn) {
+					e.preventDefault();
+					this.flashKey('.playAgainBtn');
+					Sound.INSTANCE.playAgain();
 				}
 			}
 		}

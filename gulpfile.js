@@ -37,6 +37,12 @@ gulp.task('copy-images-to-stage', () => {
 		.pipe(gulp.dest(stagePath + '/img'));
 });
 
+gulp.task('copy-fonts-to-stage', () => {
+	
+	return gulp.src('fonts/**/*', {encoding: false})
+		.pipe(gulp.dest(stagePath + '/fonts'));
+});
+
 gulp.task('copy-js-lib-to-stage', () => {
 	
 	return gulp.src('js/lib/**')
@@ -49,16 +55,17 @@ gulp.task('copy-other-to-stage', () => {
 		.pipe(gulp.dest(stagePath));
 });
 
-gulp.task('copy-mp3-to-dist', () => {
+// the recorded voice is not revisioned: files are loaded on demand or for offline use
+gulp.task('copy-voice-to-dist', () => {
 	
-	return gulp.src('mp3/**', {encoding: false})
-		.pipe(gulp.dest(distPath + '/mp3'));
+	return gulp.src('voice/**', {encoding: false})
+		.pipe(gulp.dest(distPath + '/voice'));
 });
 
 gulp.task('rev-all', () => {
 	
 	return gulp.src(stagePath + '/**/*', {encoding: false})
-		.pipe(revAll.revision({ includeFilesInManifest: ['.css', '.js', '.png', '.svg', '.html'] }))
+		.pipe(revAll.revision({ includeFilesInManifest: ['.css', '.js', '.png', '.svg', '.html', '.woff2'] }))
 		.pipe(gulp.dest(distPath))
 		.pipe(revAll.manifestFile())
 		.pipe(gulp.dest(stagePath))
@@ -167,6 +174,7 @@ gulp.task('clean', ready => {
 gulp.task('default', gulp.series(
 	'clean',
 	'copy-images-to-stage',
+	'copy-fonts-to-stage',
 	'copy-other-to-stage',
 	'copy-js-lib-to-stage',
 	'build-js',
@@ -175,6 +183,6 @@ gulp.task('default', gulp.series(
 	'rev-all',
 	'build-service-worker',
 	'copy-debug-resources',
-	'copy-mp3-to-dist'
+	'copy-voice-to-dist'
 	), () => {}
 );

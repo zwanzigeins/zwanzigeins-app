@@ -10,6 +10,9 @@ export default class Pages {
 		
 		this.pageChangedHandlers = [];
 
+		// ids of the pages visited so far, used to detect backward navigation
+		this.visitedPageIds = [];
+
 		window.onhashchange = () => {
 			var navToken = location.hash.substring(1);
 			this.show(navToken);
@@ -59,11 +62,41 @@ export default class Pages {
 		let oldPageId = this.pagesElem.firstChild.id;
 
 		this.pagesElem.insertBefore(pageElem, this.pagesElem.firstChild);
+
+		if (oldPageId != pageElem.id) {
+			this.animatePageEntrance(pageElem);
+		}
 		
 		for (let handler of this.pageChangedHandlers) {
 
 			handler.call(null, oldPageId, id);
 		}
+	}
+
+	/**
+	 * Slides the page in from the right when navigating forward and
+	 * from the left when navigating back.
+	 */
+	animatePageEntrance(pageElem) {
+
+		let visited = this.visitedPageIds;
+		let back = visited.length > 1 && visited[visited.length - 2] == pageElem.id;
+
+		if (back) {
+			visited.pop();
+		}
+		else {
+			visited.push(pageElem.id);
+		}
+
+		let center = pageElem.querySelector(':scope > .center');
+		if (center && !back) {
+			center.scrollTop = 0;
+		}
+
+		pageElem.classList.remove('enter-forward', 'enter-back');
+		void pageElem.offsetWidth;
+		pageElem.classList.add(back ? 'enter-back' : 'enter-forward');
 	}
 
 	getCurrentId() {

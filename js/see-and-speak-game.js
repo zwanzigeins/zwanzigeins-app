@@ -3,6 +3,7 @@ import NumberGame from './number-game.js';
 import TwistedSpeechInputConverter from './twisted-speech-input-converter.js';
 import Options from './options.js';
 import Pages from './pages.js';
+import Ui from './ui.js';
 
 export default class SeeAndSpeakGame extends NumberGame {
 
@@ -14,7 +15,8 @@ export default class SeeAndSpeakGame extends NumberGame {
 			// the variable is defined
 
 			let optionsArea = this.menuElem.querySelector('.options');
-			optionsArea.innerHTML = '<div class="error">Dieser Browser unterstützt keine Spracheingabe.</div>';
+			optionsArea.innerHTML = '<div class="notice">Dein Browser kann keine Sprache erkennen. ' +
+				'Öffne die App in Chrome oder Safari, um dieses Spiel zu spielen.</div>';
 			return;
 		}
 
@@ -43,6 +45,7 @@ export default class SeeAndSpeakGame extends NumberGame {
 		this.recognitionAutoStartEnabled = true;
 
 		this.microphoneButton = this.gameElem.querySelector('.microphone');
+		this.micHintElem = this.gameElem.querySelector('.micHint');
 		this.microphoneButton.addEventListener('click', evt => {
 
 			if (this.recognitionRunning) {
@@ -162,10 +165,11 @@ export default class SeeAndSpeakGame extends NumberGame {
 				}
 				else {
 
-					this.numErrors++;
-					this.currentTaskNumErrors++;
+					this.registerError();
 					rightResultGiven = false;
-					this.taskElem.classList.add("error");
+					this.taskElem.classList.remove("error", "shake");
+					void this.taskElem.offsetWidth;
+					this.taskElem.classList.add("error", "shake");
 				}
 			};
 
@@ -173,12 +177,14 @@ export default class SeeAndSpeakGame extends NumberGame {
 
 				this.recognitionRunning = true;
 				this.microphoneButton.classList.add('active');
+				this.micHintElem.textContent = 'Ich höre zu …';
 			};
 
 			recognition.onend = () => {
 
 				this.recognitionRunning = false;
 				this.microphoneButton.classList.remove('active');
+				this.micHintElem.textContent = 'Tippe aufs Mikrofon, um zu sprechen.';
 
 				if (!rightResultGiven && this.recognitionAutoStartEnabled) {
 					
@@ -195,6 +201,12 @@ export default class SeeAndSpeakGame extends NumberGame {
 			recognition.onerror = event => {
 
 				console.log(event);
+
+				if (event.error == 'not-allowed' || event.error == 'service-not-allowed') {
+
+					this.recognitionAutoStartEnabled = false;
+					Ui.toast('Bitte erlaube den Zugriff aufs Mikrofon, um dieses Spiel zu spielen.', 5000);
+				}
 			}
 
 			this.recognition = recognition;

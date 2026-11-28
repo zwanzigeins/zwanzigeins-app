@@ -22,8 +22,7 @@ export default class MentalArithmeticGame extends NumberTypingGame {
 
 			elem.onclick = evt => {
 
-				let elem = evt.target
-				let levelName = elem.dataset.level;
+				let levelName = evt.currentTarget.dataset.level;
 				let levelOptions = this.getPredefinedLevelOptions(levelName);
 
 				levelOptions['numTasks'] = 10;
@@ -298,8 +297,7 @@ export default class MentalArithmeticGame extends NumberTypingGame {
 
 	startGame() {
 
-		super.startGame();
-
+		// switch the answer-element before the first task is put
 		if (this.options['auditive']) {
 			this.gameElem.classList.add('auditive');
 		}
@@ -307,11 +305,20 @@ export default class MentalArithmeticGame extends NumberTypingGame {
 			this.gameElem.classList.remove('auditive');
 		}
 
+		let previousAnswerElem = this.answerElem;
+
 		var queryTerm =
 			'#mental-arithmetic-game:not(.auditive) .answerWrapper.simple .answer,' +
 			'#mental-arithmetic-game.auditive .answerWrapper.auditive .answer';
 
 		this.answerElem = this.gameElem.querySelector(queryTerm);
+
+		if (previousAnswerElem != this.answerElem) {
+			previousAnswerElem.innerHTML = '';
+			this.answerValue = '';
+		}
+
+		super.startGame();
 	}
 
 	generateNewTask() {
@@ -371,7 +378,7 @@ export default class MentalArithmeticGame extends NumberTypingGame {
 					subtrahent = num1;
 				}
 
-				task.problem = minuend + ' - ' + subtrahent;
+				task.problem = minuend + ' &minus; ' + subtrahent;
 				task.rightResult = minuend - subtrahent;
 
 				task.num1 = minuend;
@@ -429,7 +436,7 @@ export default class MentalArithmeticGame extends NumberTypingGame {
 	presentNewTask(task) {
 
 		Sound.INSTANCE.playTask(task.num1, task.operator, task.num2);
-		this.taskElem.innerHTML = task.problem;
+		this.taskElem.innerHTML = task.problem.replace(/ (\+|&minus;|&times;|&divide;) /, ' <span class="op">$1</span> ');
 	}
 
 	createDefaultLevelOptions() {
@@ -666,7 +673,48 @@ export default class MentalArithmeticGame extends NumberTypingGame {
 			!customLevel['multiplication-enabled'] &&
 			!customLevel['division-enabled']) {
 
-			return 'Mindestens ein Operator muss gewählt sein.';
+			return 'Wähle mindestens eine Rechenart.';
+		}
+
+		let operatorTranslations = {
+			addition: 'Addition',
+			subtraction: 'Subtraktion',
+			multiplication: 'Multiplikation',
+			division: 'Division'
+		};
+
+		for (let operator in operatorTranslations) {
+
+			if (!customLevel[operator + '-enabled']) {
+				continue;
+			}
+
+			for (let operand of ['operand1', 'operand2']) {
+
+				let from = customLevel[operator + '-' + operand + '-from'];
+				let to = customLevel[operator + '-' + operand + '-to'];
+
+				if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || from > to) {
+
+					let operandNumber = operand == 'operand1' ? '1.' : '2.';
+					return operatorTranslations[operator] + ': Bei der ' + operandNumber +
+						' Zahl muss „von“ eine ganze Zahl ab 0 sein und darf nicht größer als „bis“ sein.';
+				}
+			}
+		}
+
+		if (customLevel['division-enabled']) {
+
+			let dividendTo = customLevel['division-operand1-to'];
+			let divisorFrom = customLevel['division-operand2-from'];
+
+			if (divisorFrom < 1) {
+				return 'Division: Durch 0 kann man nicht teilen. Die 2. Zahl muss mindestens 1 sein.';
+			}
+
+			if (dividendTo < divisorFrom) {
+				return 'Division: Die 1. Zahl muss mindestens so groß werden können wie die 2. Zahl.';
+			}
 		}
 	}
 

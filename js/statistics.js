@@ -1,6 +1,7 @@
 import Pages from './pages.js';
 import Utils from './utils.js';
 import SvgCreator from './svg-creator.js';
+import Ui from './ui.js';
 
 export default class Statistics {
 
@@ -31,13 +32,20 @@ export default class Statistics {
 
 			let gameNameTranslation = this.game.getGameNameTranslation();
 
-			let confirmed = confirm('Willst Du wirklich alle Spiel-Statistiken für "' + gameNameTranslation + '" löschen?');
+			Ui.confirm({
+				title: 'Statistik löschen?',
+				message: 'Alle Ergebnisse für „' + gameNameTranslation + '“ werden von diesem Gerät gelöscht.',
+				confirmLabel: 'Alles löschen',
+				danger: true
+			})
+				.then(confirmed => {
 
-			if (confirmed) {
+					if (confirmed) {
 
-				this.gameScoreStorage.clear();
-				this.centerElem.innerHTML = '';
-			}
+						this.gameScoreStorage.clear();
+						this.showStatisticsMenu();
+					}
+				});
 		});
 
 		let downloadButton = statisticsPageElem.querySelector('.download');
@@ -102,12 +110,33 @@ export default class Statistics {
 
 		let allLevelOptions = this.gameScoreStorage.getAllGameScoreLevelOptions();
 
+		if (allLevelOptions.length == 0) {
+
+			this.centerElem.innerHTML =
+				'<div class="empty">' +
+					'<svg class="i"><use href="#i-chart"/></svg>' +
+					'<p>Noch keine Ergebnisse.</p>' +
+					'<p class="caption">Spiel eine Runde ' + this.game.getGameNameTranslation() +
+					', dann erscheint hier dein Verlauf.</p>' +
+				'</div>';
+			return;
+		}
+
+		let list = document.createElement('nav');
+		list.className = 'list';
+		this.centerElem.appendChild(list);
+
 		for (let levelOptions of allLevelOptions) {
 
 			let labelText = this.game.provideCustomLevelLabelText(levelOptions);
 
+			let numGames = this.gameScoreStorage.getGameScores(levelOptions).length;
+
 			let button = document.createElement('button');
-			button.innerHTML = labelText;
+			button.innerHTML =
+				'<span class="rowText">' + labelText +
+				'<small>' + numGames + (numGames == 1 ? ' Spiel' : ' Spiele') + '</small></span>' +
+				'<svg class="i chevron"><use href="#i-chevron-right"/></svg>';
 			button.levelOptions = levelOptions;
 
 			button.onclick = evt => {
@@ -120,9 +149,10 @@ export default class Statistics {
 				let statisticsHtml = this.createStatisticsHtml(gameScores);
 
 				let chartPage = document.getElementById('statistics-chart');
+				chartPage.dataset.tone = this.game.gameElem.dataset.tone;
 
 				let h1 = chartPage.querySelector('h1');
-				h1.textContent = 'Statistik: ' + this.game.getGameNameTranslation();
+				h1.textContent = this.game.getGameNameTranslation();
 
 				let deleteButton = chartPage.querySelector('.delete');
 				deleteButton.levelOptions = levelOptions;
@@ -131,13 +161,20 @@ export default class Statistics {
 
 					let text = levelLabelText.replaceAll('&nbsp;', ' ');
 
-					let confirmed = confirm('Willst du wirklich alle Statistik-Daten zum Level "' + text + '" löschen?');
+					Ui.confirm({
+						title: 'Level-Statistik löschen?',
+						message: 'Alle Ergebnisse für „' + text + '“ werden von diesem Gerät gelöscht.',
+						confirmLabel: 'Löschen',
+						danger: true
+					})
+						.then(confirmed => {
 
-					if (confirmed) {
+							if (confirmed) {
 
-						this.gameScoreStorage.deleteGameScores(levelOptions);
-						history.back();
-					}
+								this.gameScoreStorage.deleteGameScores(levelOptions);
+								history.back();
+							}
+						});
 				};
 
 				let center = chartPage.querySelector('.center');
@@ -149,7 +186,7 @@ export default class Statistics {
 				location.hash = 'statistics-chart';
 			}
 
-			this.centerElem.appendChild(button);
+			list.appendChild(button);
 		}
 	}
 
@@ -157,40 +194,51 @@ export default class Statistics {
 
 		let svgCreator = new SvgCreator(gameScores);
 
-		let html = svgCreator.createStatisticsSvg();
+		let html =
+			'<h2 class="eyebrow">Spieldauer im Verlauf</h2>' +
+			'<div class="chartCard">' + svgCreator.createStatisticsSvg() + '</div>';
 
 		let averageBaskets = this.calculateAveragesBySpeechMode(gameScores);
 
-		html += '<h2>Durchschnitte nach Sprechweise</h2>';
+		html += '<h2 class="eyebrow">Durchschnitt nach Sprechweise</h2>';
 
 		for (let basketKey in averageBaskets) {
 
 			let basket = averageBaskets[basketKey];
 
-			let averageElapsedTime = Utils.convertSecondsToTime(Math.round(basket.averageElapsedSeconds));
-
 			if (basket.numEntries > 0) {
 
-				let basketHtml =
-					`
-				<h3>${basketKey}</h3>
-				<table>
-				<tr>
-					<td>Anzahl Einträge: <td><td>${basket.numEntries}</td>
-				</tr>
-				<tr>
-					<td>Durchschnittliche Zeit: <td><td>${averageElapsedTime}</td>
-				</tr>
-				<tr>
-					<td>Durchschnittliche Fehler-Anzahl: <td><td>${basket.averageErrors}</td>
-				</tr>
-				</table>
-				`
-				html += basketHtml;
+				let averageElapsedTime = Utils.convertSecondsToTime(Math.round(basket.averageElapsedSeconds));
+
+				let averageErrors = basket.averageErrors.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+
+				html += `
+				<section class="basket">
+					<h3>${this.getSpeechModeTranslation(basketKey)}</h3>
+					<dl class="statTiles">
+						<div><dt>Spiele</dt><dd>${basket.numEntries}</dd></div>
+						<div><dt>Ø Zeit</dt><dd>${averageElapsedTime}</dd></div>
+						<div><dt>Ø Fehler</dt><dd>${averageErrors}</dd></div>
+					</dl>
+				</section>
+				`;
 			}
 		}
 
 		return html;
+	}
+
+	getSpeechModeTranslation(speechMode) {
+
+		switch (speechMode) {
+			case 'zehneins': return 'zehneins';
+			case 'zwanzigeins': return 'zwanzigeins';
+			case 'traditionellVerdreht': return 'traditionell verdreht';
+			case 'zehneinsEndnull': return 'zehneins (endnull)';
+			case 'zwanzigeinsEndnull': return 'zwanzigeins (endnull)';
+		}
+
+		return speechMode;
 	}
 
 	calculateAveragesBySpeechMode(gameScores) {

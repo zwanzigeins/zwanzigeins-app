@@ -1,6 +1,7 @@
 import Utils from './utils.js';
 import Options from './options.js';
 import GameScoreStorage from './game-score-storage.js';
+import Ui from './ui.js';
 
 export default class NumberGame {
 
@@ -29,6 +30,14 @@ export default class NumberGame {
 
 		// remember previous task to prevent consecutive putting of same task
 		this.prevTask;
+
+		// true while the short pause between a correct answer and the next task is running
+		this.awaitingNextTask = false;
+
+		this.answerValue = '';
+
+		this.progressBar = this.gameElem.querySelector('.progress > i');
+		this.counterElem = this.gameElem.querySelector('.counter');
 	}
 
 	putNewTask() {
@@ -59,6 +68,24 @@ export default class NumberGame {
 
 		this.tasksPut++;
 		this.prevTask = newTask;
+
+		this.updateProgress(this.tasksPut - 1);
+	}
+
+	/**
+	 * Shows the number of solved tasks in the game-bar.
+	 */
+	updateProgress(solvedTasks) {
+
+		if (!this.progressBar) {
+			return;
+		}
+
+		let numTasks = this.options.numTasks;
+		let fraction = Math.min(1, solvedTasks / numTasks);
+
+		this.progressBar.style.transform = 'scaleX(' + fraction + ')';
+		this.counterElem.textContent = Math.min(this.tasksPut, numTasks) + ' / ' + numTasks;
 	}
 
 	/**
@@ -66,7 +93,7 @@ export default class NumberGame {
 	 */
 	get currentAnswer() {
 
-		return this.answerElem.innerHTML;
+		return this.answerValue;
 	}
 
 	/**
@@ -74,7 +101,28 @@ export default class NumberGame {
 	 */
 	set currentAnswer(value) {
 
-		this.answerElem.innerHTML = value;
+		let previousValue = this.answerValue;
+		this.answerValue = value;
+		this.renderAnswer(value, previousValue);
+	}
+
+	/**
+	 * Displays the answer. Subclasses may render it more elaborately.
+	 */
+	renderAnswer(value) {
+
+		this.answerElem.textContent = value;
+	}
+
+	/**
+	 * Counts a wrong answer for the game and for the current task.
+	 */
+	registerError() {
+
+		this.numErrors++;
+		this.currentTaskNumErrors++;
+
+		Ui.haptic([18, 50, 18]);
 	}
 
 	/**
@@ -111,6 +159,8 @@ export default class NumberGame {
 
 		this.gameProgressDetails = [];
 
+		this.awaitingNextTask = false;
+
 		window.location.hash = this.gamePageId;
 
 		this.gameStartTimeMillis = Date.now();
@@ -124,18 +174,6 @@ export default class NumberGame {
 
 		let elapsedTimeString = Utils.formatMillisAsMinutesWithSeconds(elapsed);
 
-		let overlayDialog = document.querySelector('.dialog');
-
-		overlayDialog.classList.add('showing');
-
-		document.getElementById('lastGameTime').innerHTML = elapsedTimeString;
-
-		document.getElementById('numErrors').innerHTML = this.numErrors;
-
-		setTimeout(() => {
-			overlayDialog.classList.remove('showing');
-		}, 3000);
-
 		let optionsPayload;
 
 		if (this.options['getPayloadObject']) {
@@ -145,9 +183,87 @@ export default class NumberGame {
 			optionsPayload = this.options;
 		}
 
+		let previousScores = this.gameScoreStorage.getGameScores(optionsPayload);
+
 		this.gameScoreStorage.saveGameScore(elapsedTimeString, this.numErrors, optionsPayload, this.gameProgressDetails);
 
+		// show the results on top of the menu page, after leaving the game page
+		window.addEventListener('hashchange', () => {
+
+			this.showResults(elapsed, elapsedTimeString, optionsPayload, previousScores);
+		}, { once: true });
+
 		window.history.back();
+	}
+
+	/**
+	 * Shows the result-sheet with time, errors and stars.
+	 */
+	showResults(elapsedMillis, elapsedTimeString, optionsPayload, previousScores) {
+
+		let dialog = document.getElementById('results');
+
+		let numTasks = optionsPayload.numTasks;
+		let numErrors = this.numErrors;
+
+		let numStars;
+		let title;
+
+		if (numErrors == 0) {
+			numStars = 3;
+			title = 'Fehlerfrei!';
+		}
+		else if (numErrors <= Math.ceil(numTasks / 5)) {
+			numStars = 2;
+			title = 'Stark gemacht!';
+		}
+		else {
+			numStars = 1;
+			title = 'Geschafft!';
+		}
+
+		let elapsedSeconds = Utils.parseTimeToSeconds(elapsedTimeString);
+
+		let newBestTime = previousScores.length > 0 &&
+			previousScores.every(score => elapsedSeconds < Utils.parseTimeToSeconds(score.elapsedTime));
+
+		dialog.querySelector('#resultsTitle').textContent = title;
+		dialog.querySelector('.resultsLevel').innerHTML =
+			this.getGameNameTranslation() + ' · ' + this.provideCustomLevelLabelText(optionsPayload);
+		dialog.querySelector('.resultsBadge').hidden = !newBestTime;
+		dialog.querySelector('#lastGameTime').textContent = elapsedTimeString;
+		dialog.querySelector('#numErrors').textContent = numErrors;
+
+		let secondsPerTask = elapsedMillis / 1000 / numTasks;
+		dialog.querySelector('.perTask').textContent =
+			secondsPerTask.toLocaleString('de-DE', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' s';
+
+		dialog.querySelectorAll('.star').forEach((star, i) => {
+
+			star.classList.toggle('earned', i < numStars);
+		});
+
+		dialog.querySelector('.again').onclick = () => {
+
+			dialog.close();
+			this.startGame();
+		};
+
+		dialog.querySelector('.done').onclick = () => {
+
+			dialog.close();
+		};
+
+		dialog.classList.remove('animate');
+		dialog.showModal();
+
+		// restart the entrance animation
+		void dialog.offsetWidth;
+		dialog.classList.add('animate');
+
+		Ui.haptic(numStars == 3 ? [20, 60, 20, 60, 40] : 30);
+
+		Ui.confetti(dialog.querySelector('.confetti'), numStars == 3 ? 90 : 40);
 	}
 
 	styleWrongAnswer() {
@@ -170,9 +286,21 @@ export default class NumberGame {
 		// Ergebnis wurde durch die letzte Eingabe korrekt -> Styles setzen,
 		// 500ms lang anzeigen & anschließend nächste Runde aufrufen / Spiel
 		// beenden
+		if (this.awaitingNextTask) {
+			return;
+		}
+
+		this.awaitingNextTask = true;
+
 		this.styleCorrectAnswer();
 
+		this.updateProgress(this.tasksPut);
+
+		Ui.haptic(12);
+
 		setTimeout(() => {
+
+			this.awaitingNextTask = false;
 
 			let now = Date.now();
 			let elapsedForTask = now - this.currentTaskStartMillis;
@@ -207,7 +335,14 @@ export default class NumberGame {
 
 		let createLevelButton = pageElem.querySelector('.finishLevelCreation');
 
+		let errorElem = pageElem.querySelector('.formError');
+
 		let options = new Options(pageId, defaultOptions, false);
+
+		pageElem.addEventListener('input', () => {
+
+			errorElem.textContent = '';
+		});
 
 		createLevelButton.onclick = evt => {
 
@@ -216,9 +351,11 @@ export default class NumberGame {
 			let errorMsg = this.validateCustomLevel(levelDefinitionData);
 
 			if (errorMsg) {
-				alert('Invalide Angaben: ' + errorMsg);
+				errorElem.textContent = errorMsg;
+				Ui.haptic([18, 50, 18]);
 			}
 			else {
+				errorElem.textContent = '';
 
 				this.customLevels.push(levelDefinitionData);
 				this.saveCustomLevels();
@@ -274,8 +411,8 @@ export default class NumberGame {
 			levelButtonContainer.classList.add('splitButton');
 
 			levelButtonContainer.innerHTML =
-				'<button>' + labelText + '</button>' +
-				'<button class="delete"></button>'
+				'<button class="levelStart"><svg class="i"><use href="#i-play"/></svg><span>' + labelText + '</span></button>' +
+				'<button class="delete" aria-label="Level löschen"><svg class="i"><use href="#i-trash"/></svg></button>'
 				;
 
 			let levelButton = levelButtonContainer.firstElementChild;
@@ -306,15 +443,23 @@ export default class NumberGame {
 
 				let levelLabel = evt.currentTarget.closest('.splitButton').firstElementChild.textContent;
 
-				let confirmed = confirm('Willst du das Level "' + levelLabel + '" wirklich löschen?');
+				let customLevel = evt.currentTarget.customLevel;
 
-				if (confirmed) {
+				Ui.confirm({
+					title: 'Level löschen?',
+					message: levelLabel,
+					confirmLabel: 'Löschen',
+					danger: true
+				})
+					.then(confirmed => {
 
-					let customLevel = evt.currentTarget.customLevel;
-					Utils.removeObjectFromArray(this.customLevels, customLevel);
-					this.saveCustomLevels();
-					this.refreshCustomLevelButtons();
-				}
+						if (confirmed) {
+
+							Utils.removeObjectFromArray(this.customLevels, customLevel);
+							this.saveCustomLevels();
+							this.refreshCustomLevelButtons();
+						}
+					});
 			};
 
 			customLevelsContainer.append(levelButtonContainer);
