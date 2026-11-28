@@ -2,71 +2,78 @@
 
 *Web-App zum Erproben der unverdrehten Zahlensprechweise.*
 
-Da die Zielgruppe auf absehbare Zeit aus dem deutschen Sprachraum stammt, 
-wählen wir **deutsch** als Sprache für das Projekt-Management und *Issues*.
+Da die Zielgruppe auf absehbare Zeit aus dem deutschen Sprachraum stammt,
+wählen wir **Deutsch** als Sprache für Projekt-Management, *Issues* und
+Dokumentation.
 
-In Quellcodes und anderen Entwickler-Dokumenten verwenden wir hingegen **englisch**.
+Im Quellcode (Bezeichner und Kommentare) verwenden wir hingegen **Englisch**.
 
 Die App wird unter [https://zwanzigeins.jetzt/app](https://zwanzigeins.jetzt/app/) bereitgestellt.
 
-## Project Introduction
+## Über das Projekt
 
-This project is a static web-application based on JavaScript in version ES6. The
-technological approach is very minimalist, no JS-framework, no real CSS-framework.
-If you have some web-developing-experience, you should be able to get a good understanding 
-of the entire source code quickly.
-
+Die App ist eine statische Web-Anwendung in JavaScript (ES6). Der technische
+Ansatz ist bewusst minimalistisch: kein JS-Framework und kein echtes
+CSS-Framework. Mit etwas Erfahrung in der Web-Entwicklung verschaffst du dir
+schnell einen Überblick über den gesamten Quellcode.
 
 ## Design
 
-The interface follows the look of a squared maths exercise book ("Rechenheft"):
-paper, a faint grid and digits in their own boxes, with the green arrow of the
-logo as the brand colour. Every game has its own tone (green, violet, amber),
-set with `data-tone` on a page. Design tokens and form controls live in
-`css/framework.css`, the screens in `css/zwanzigeins-app.css`, shared dialogs,
-toasts, haptics and confetti in `js/ui.js`. Light and dark themes and
-`prefers-reduced-motion` are supported.
+Die Oberfläche orientiert sich an einem karierten Rechenheft: Papier, ein
+feines Raster und Ziffern in eigenen Kästchen, dazu der grüne Pfeil aus dem
+Logo als Markenfarbe. Jedes Spiel hat einen eigenen Ton (grün, violett,
+bernstein), der über `data-tone` an der Seite gesetzt wird.
 
-## Voice
+- `css/framework.css` enthält die Design-Tokens und Formular-Elemente.
+- `css/zwanzigeins-app.css` enthält die einzelnen Bildschirme.
+- `js/ui.js` enthält gemeinsame Dialoge, Toasts, Haptik und Konfetti.
 
-Numbers are spoken by a recorded voice ("Tarvi 4", Fish Audio) by default; the
-device's speech synthesis remains available in the settings and takes over
-when a recording cannot be loaded.
+Hell- und Dunkelmodus sowie `prefers-reduced-motion` werden unterstützt.
 
-- `voice/tarvi-4/<slug>.mp3` holds one file per phrase: every number from 0 to
-  1000 in all five speech modes plus the words *null, ein, tausend, plus,
-  minus, mal, durch* (1917 files, mono MP3). Larger numbers and arithmetic
-  tasks are played as a sequence of these phrases.
-- `js/voice-catalog.js` defines the phrases, their file names and how a text
-  is split into phrases. The app and the recording tools share it.
-- `js/voice-cache.js` stores played files and, in the background, all files
-  of the selected speech mode in the service worker's cache, so the voice
-  works offline. With data saver enabled only played files are stored.
-- The speech rate setting changes the playback rate with preserved pitch.
+## Stimme
 
-The CSV column `Experiment-Modus` is `ja` when a game was played with the
-recorded voice. Until November 2026 it meant the former Chrome recordings of
-the numbers 1 to 100.
+Standardmäßig spricht eine aufgenommene Stimme („Tarvi 4“, Fish Audio) die
+Zahlen. Die Sprachsynthese des Geräts bleibt in den Einstellungen wählbar und
+springt ein, wenn eine Aufnahme nicht geladen werden kann.
 
-To record the files again (needs SSH access to a server providing the Fish key):
+- `voice/tarvi-4/<slug>.mp3` enthält eine Datei pro Phrase: jede Zahl von 0
+  bis 1000 in allen fünf Sprechweisen sowie die Wörter *null, ein, tausend,
+  plus, minus, mal, durch* (1917 Dateien, Mono-MP3). Größere Zahlen und
+  Rechenaufgaben werden als Folge dieser Phrasen abgespielt.
+- `js/voice-catalog.js` legt die Phrasen und ihre Dateinamen fest und
+  bestimmt, wie ein Text in Phrasen zerlegt wird. App und Aufnahme-Werkzeuge
+  nutzen diese Datei gemeinsam.
+- `js/voice-cache.js` speichert abgespielte Dateien und lädt im Hintergrund
+  alle Dateien der gewählten Sprechweise in den Cache des Service Workers,
+  damit die Stimme auch offline funktioniert. Ist der Datensparmodus aktiv,
+  werden nur abgespielte Dateien gespeichert.
+- Die Einstellung für das Sprechtempo ändert die Abspielgeschwindigkeit, die
+  Tonhöhe bleibt dabei erhalten.
+
+Die CSV-Spalte `Experiment-Modus` steht auf `ja`, wenn ein Spiel mit der
+aufgenommenen Stimme gespielt wurde. Bis November 2026 bezeichnete sie die
+früheren Chrome-Aufnahmen der Zahlen 1 bis 100.
+
+So werden die Dateien neu aufgenommen (dafür ist SSH-Zugang zu einem Server
+nötig, der den Fish-Schlüssel bereitstellt):
 
 ```
 node tools/voice/phrases.mjs > /tmp/phrases.json
 VOICE_SSH_TARGET=user@host python3 tools/voice/record.py /tmp/phrases.json /tmp/voice-raw
-python3 tools/voice/verify.py /tmp/phrases.json > /tmp/voice-report.json   # needs faster-whisper
+python3 tools/voice/verify.py /tmp/phrases.json > /tmp/voice-report.json   # benötigt faster-whisper
 ```
 
-## Prerequisites
+## Voraussetzungen
 
-You need to install these programs into your operating system:
+Folgende Programme müssen installiert sein:
 
-* Git (latest)
-* NodeJS (version 8 or later)
-* NPM (node package manager, version 4 or later)
+* Git (aktuelle Version)
+* NodeJS (Version 8 oder neuer)
+* NPM (Node Package Manager, Version 4 oder neuer)
 
-Use a search-engine for details on installation.
+Hinweise zur Installation findest du über eine Suchmaschine.
 
-After installation you should be able to call these commands from terminal:
+Danach sollten diese Befehle im Terminal funktionieren:
 
 ```
 git --version
@@ -74,7 +81,8 @@ node --version
 npm --version
 ```
 
-Now clone this repository, install the required *NodeJS*-dependencies and start the local webserver:
+Jetzt klonst du das Repository, installierst die nötigen
+*NodeJS*-Abhängigkeiten und startest den lokalen Webserver:
 
 ```
 git clone https://github.com/zwanzigeins/zwanzigeins-app.git
@@ -83,5 +91,6 @@ npm install
 npx ws
 ```
 
-Point your browser to <http://localhost:8000/zwanzigeins-app.html>. You should see the 
-Zwanzigeins-App in development mode. Any changes to source files should become directly visible on page-reload.
+Öffne im Browser <http://localhost:8000/zwanzigeins-app.html>. Dort läuft die
+Zwanzigeins-App im Entwicklungsmodus. Änderungen an den Quelldateien siehst du
+direkt nach dem Neuladen der Seite.
